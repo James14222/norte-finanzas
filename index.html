@@ -2518,6 +2518,125 @@ html[data-tema="noche"] .qp-modo.qp-modo-texto { color:#8fb2ff; }
 .enc-desl { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
 .drv-enc .ops-col { flex-direction: column; flex-wrap: nowrap; }
 .drv-enc .ops-col .op { width: 100%; text-align: left; padding: 13px 14px; font-size: 15px; font-weight: 600; border-radius: 12px; }
+/* ── Navegación del celular (v005.81.000) ── */
+:root { --bnav-h: 72px; }
+.bnav, .reg-hoja, .mas-hoja, .nortia-top { display: none; }
+@media (max-width: 880px) {
+  .bnav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+    height: calc(var(--bnav-h) + env(safe-area-inset-bottom, 0px)); padding: 8px 2px env(safe-area-inset-bottom, 0px); box-sizing: border-box;
+    background: var(--card); border-top: 1px solid var(--border); box-shadow: 0 -6px 24px rgba(7,20,32,.10); }
+  .bnav button { background: none; border: none; font: 600 12.5px Inter, system-ui, -apple-system, sans-serif; color: var(--muted); display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start; gap: 4px; padding: 2px 0; min-height: 52px; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+  .bnav button svg { width: 27px; height: 27px; flex: 0 0 auto; }
+  .bnav button.on { color: #E8603A; font-weight: 800; }
+  [data-tema="noche"] .bnav button.on { color: #FF8A5C; }
+  .bnav .bnav-reg { color: var(--text); font-weight: 800; }
+  .bnav .bnav-reg .c { width: 60px; height: 60px; border-radius: 50%; background: #FF8A5C; color: #071420; display: flex; align-items: center; justify-content: center;
+    margin-top: -28px; border: 4px solid var(--card); box-shadow: 0 6px 18px rgba(255,138,92,.45); box-sizing: border-box; transition: transform .15s; }
+  .bnav .bnav-reg .c svg { width: 30px; height: 30px; transition: transform .15s; }
+  .bnav .bnav-reg.abierto .c { background: var(--text); color: var(--card); box-shadow: none; }
+  .bnav .bnav-reg.abierto .c svg { transform: rotate(45deg); }
+  .bnav-badge { position: absolute; top: -2px; left: calc(50% + 6px); min-width: 18px; height: 18px; border-radius: 9px; background: #FF8A5C; color: #071420;
+    font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box; }
+  .bnav-badge.show { display: flex; }
+  /* El + flotante y el ☰ los reemplaza la barra */
+  .fab .fab-btn, .fab .fab-eti, .fab .fab-dial { display: none !important; }
+  .menu-toggle { display: none !important; }
+  .quick-panel { left: 12px !important; right: 12px !important; width: auto !important; bottom: calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100vh - var(--bnav-h) - 40px); max-height: calc(100dvh - var(--bnav-h) - 40px); overflow-y: auto; }
+  .content { padding-bottom: calc(var(--bnav-h) + 32px + env(safe-area-inset-bottom, 0px)) !important; }
+  #page-tugps .gps-wrap { padding-bottom: calc(var(--bnav-h) + 32px + env(safe-area-inset-bottom, 0px)) !important; }
+  #tcAvisoRubro, #trfAviso { bottom: calc(var(--bnav-h) + 14px + env(safe-area-inset-bottom, 0px)) !important; }
+  #avisoVersion { bottom: calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom, 0px)) !important; }
+  .n-aviso { bottom: calc(var(--bnav-h) + 24px + env(safe-area-inset-bottom, 0px)) !important; }
+
+  /* Registrar */
+  .reg-hoja { position: fixed; inset: 0; z-index: 149; background: rgba(3,10,18,.55); }
+  .reg-hoja.show { display: block; }
+  .reg-caja { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(var(--bnav-h) + 18px + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0; background: var(--card); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; animation: fadeUp .18s ease; }
+  .reg-asa { width: 44px; height: 5px; border-radius: 3px; background: var(--border); align-self: center; }
+  .reg-caja h3 { margin: 4px 2px 0; font: 800 24px 'Bricolage Grotesque', Inter, sans-serif; letter-spacing: -.02em; color: var(--text); }
+  .reg-caja .sub { font-size: 14.5px; color: var(--muted); margin: -4px 2px 4px; }
+  .reg-op { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); text-align: left; font-family: inherit; cursor: pointer; width: 100%; box-sizing: border-box; }
+  .reg-op .i { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,138,92,.16); color: #E8603A; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .reg-op.top { border: 1.5px solid #FF8A5C; background: rgba(255,138,92,.10); }
+  .reg-op.top .i { background: #FF8A5C; color: #071420; }
+  .reg-op b { display: block; font-size: 17.5px; font-weight: 800; }
+  .reg-op small { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+  .reg-link { min-height: 46px; border: none; background: none; color: #E8603A; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  [data-tema="noche"] .reg-link, [data-tema="noche"] .reg-op .i { color: #FF8A5C; }
+  [data-tema="noche"] .reg-op.top .i { color: #071420; }
+
+  /* Más */
+  .mas-hoja { position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--bnav-h) + env(safe-area-inset-bottom, 0px)); z-index: 148; background: var(--bg);
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: max(24px, calc(12px + env(safe-area-inset-top, 0px))) 16px 28px; box-sizing: border-box; }
+  .mas-hoja.show { display: block; }
+  .mas-h1 { font: 800 28px 'Bricolage Grotesque', Inter, sans-serif; letter-spacing: -.02em; color: var(--text); margin: 0 4px 12px; }
+  .mas-yo { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--border);
+    color: var(--text); text-align: left; font-family: inherit; cursor: pointer; box-sizing: border-box; }
+  .mas-yo .av { width: 48px; height: 48px; border-radius: 50%; background: #0c1c2b; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 19px; flex: 0 0 auto; }
+  .mas-yo .tx, .mas-i .tx { flex: 1; min-width: 0; }
+  .mas-yo b { display: block; font-size: 17px; }
+  .mas-yo small, .mas-i small { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; font-weight: 500; }
+  .mas-g { margin-top: 20px; }
+  .mas-gt { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 6px 8px; }
+  .mas-l { border-radius: 18px; background: var(--card); border: 1px solid var(--border); overflow: hidden; }
+  .mas-i { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 9px 16px; border: none; border-bottom: 1px solid var(--border);
+    background: none; color: var(--text); text-align: left; font-family: inherit; cursor: pointer; box-sizing: border-box; }
+  .mas-i:last-child { border-bottom: none; }
+  .mas-i b { display: block; font-size: 16.5px; font-weight: 700; }
+  .mas-i .chev, .mas-yo .chev { color: var(--muted); flex: 0 0 auto; }
+  .mas-i .bd { background: #FF8A5C; color: #071420; border-radius: 9px; font-size: 11.5px; font-weight: 800; padding: 2px 7px; }
+  .mas-i input[type=checkbox] { width: 24px; height: 24px; accent-color: #FF8A5C; flex: 0 0 auto; }
+  .mas-i.off { opacity: .5; cursor: default; }
+  .mas-ver { text-align: center; font-size: 12px; color: var(--muted); margin-top: 18px; }
+
+  /* NortIA arriba a la derecha */
+  .nortia-top { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 10px; border-radius: 20px; border: 1.5px solid rgba(255,138,92,.6);
+    background: transparent; color: var(--text); font: 700 14px Inter, system-ui, -apple-system, sans-serif; cursor: pointer; white-space: nowrap; }
+  .nortia-top.nt-off { display: none !important; }
+  .topbar .nortia-top { margin-left: 4px; }
+  #rumboHeader .nortia-top { color: #fff; border-color: rgba(255,138,92,.75); margin-right: 8px; }
+
+  /* Letra grande (la barra queda igual: si crece, «Movimientos» no entra) */
+  html.letra-grande { -webkit-text-size-adjust: 115%; text-size-adjust: 115%; }
+  html.letra-grande .bnav { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  .main:has(#page-consultas.active) .topbar .nortia-top { display: none !important; }
+
+  /* Inicio: lo que te queda, en grande; las tres tarjetas que lo repetían se esconden */
+  .rumbo-hero { position: relative; z-index: 1; margin: 0 0 14px; padding: 18px 18px 16px; border-radius: 20px; background: var(--card); border: 1px solid var(--border); }
+  .rumbo-hero .rh-lbl { font-size: 13.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .rumbo-hero .rh-val { font: 800 44px/1.05 'Bricolage Grotesque', Inter, sans-serif; letter-spacing: -.02em; color: #16a34a; margin-top: 4px; white-space: nowrap; }
+  [data-tema="noche"] .rumbo-hero .rh-val { color: #5EE0A0; }
+  .rumbo-hero .rh-val.neg { color: #dc2626; }
+  [data-tema="noche"] .rumbo-hero .rh-val.neg { color: #FF7A7A; }
+  .rumbo-hero .rh-bar { height: 12px; border-radius: 6px; background: var(--border); overflow: hidden; margin-top: 12px; }
+  .rumbo-hero .rh-bar span { display: block; height: 100%; background: #FF8A5C; border-radius: 6px; }
+  .rumbo-hero .rh-pie { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; margin-top: 8px; color: var(--text); }
+  .rumbo-hero .rh-pie b.s { color: #E8603A; }
+  [data-tema="noche"] .rumbo-hero .rh-pie b.s { color: #FF8A5C; }
+  #page-dashboard .cards-grid .card.k-ing, #page-dashboard .cards-grid .card.k-gas, #page-dashboard .cards-grid .card.k-bal { display: none !important; }
+
+  /* Movimientos: tipo y búsqueda a la vista; filtros y acciones en dos botones */
+  .txm-btns { display: flex; gap: 8px; flex: 0 0 auto; }
+  .txm-b { height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text);
+    font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .txm-b.on { border-color: #FF8A5C; background: rgba(255,138,92,.12); }
+  #txmMas { width: 46px; padding: 0; justify-content: center; font-size: 22px; letter-spacing: 1px; }
+  #page-transacciones #tipoFilterGroup { flex: 0 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #page-transacciones #tipoFilterGroup .tgl-btn { min-height: 44px; font-size: 15px; }
+  #page-transacciones .filters .f-search { flex: 1 1 0; min-width: 0; width: auto !important; height: 46px; font-size: 16px; box-sizing: border-box; }
+  body:not(.txm-f) #page-transacciones .filters > .rub-filt,
+  body:not(.txm-f) #page-transacciones .filters > #extFilt,
+  body:not(.txm-f) #page-transacciones .filters > #txOrdenSel,
+  body:not(.txm-f) #page-transacciones .filters > #autorFilterGroup { display: none !important; }
+  body:not(.txm-a) #page-transacciones .tx-acciones > :not(.bulk-bar) { display: none !important; }
+}
+.txm-btns, .rumbo-hero { display: none; }
+@media (max-width: 880px) { .rumbo-hero { display: block; } .txm-btns { display: flex; } }
+
 .drv-card.clic, .drv-sub.clic { cursor: pointer; }
 /* ── Deriva v2 (v005.70). Fondo propio, siempre oscuro: es una carta náutica,
    no una pantalla más de la app. ── */
@@ -3843,6 +3962,7 @@ html[data-tema="noche"] #page-dashboard > #rosaA { color: #1A4360; }
     <div style="display:flex;align-items:center;gap:12px">
       <button class="menu-toggle" id="menuToggle" onclick="toggleSidebar()" aria-label="Abrir menú">☰</button>
       <div class="page-title" id="pageTitle">Mi Rumbo</div>
+      <button type="button" class="nortia-top" onclick="bnavNortia()" aria-label="Preguntale a NortIA"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>NortIA</button>
     </div>
     <div class="month-nav">
       <button onclick="changeMonth(-1)">‹</button>
@@ -4007,6 +4127,7 @@ html[data-tema="noche"] #page-dashboard > #rosaA { color: #1A4360; }
               <button class="tgl-btn" onclick="setTipoFilter('Gasto',this)">Gastos</button>
             </div>
             <input class="f-search" type="text" placeholder="🔍 Buscar detalle..." oninput="setSearch(this.value)" style="width:190px">
+            <span class="txm-btns"><button type="button" class="txm-b" id="txmFiltrar" onclick="txmToggle('filtros')" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtrar<span id="txmFiltN"></span></button><button type="button" class="txm-b" id="txmMas" onclick="txmToggle('acciones')" aria-expanded="false" aria-label="Más acciones: tarjetas, clonar, fijos, exportar, columnas">⋯</button></span>
             <span class="rub-filt">
             <select class="f-select" id="rubroFilt" onchange="setRubroFilter(this.value)">
               <option value="">Todos los rubros</option>
@@ -4516,6 +4637,27 @@ html[data-tema="noche"] #page-dashboard > #rosaA { color: #1A4360; }
   </div>
 </div>
 
+<!-- NAVEGACIÓN DEL CELULAR (v005.81.000) -->
+<nav class="bnav" id="bnav" aria-label="Navegación principal">
+  <button type="button" data-p="dashboard" onclick="bnavIr('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
+  <button type="button" data-p="transacciones" onclick="bnavIr('transacciones')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Movimientos</span></button>
+  <button type="button" class="bnav-reg" id="bnavReg" onclick="regAbrir()" aria-label="Registrar un gasto o ingreso"><span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="t">Registrar</span></button>
+  <button type="button" data-p="presupuesto" onclick="bnavIr('presupuesto')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Presupuesto</span></button>
+  <button type="button" data-p="mas" onclick="masAbrir()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span>Más</span><span class="bnav-badge" id="bnavMasBadge"></span></button>
+</nav>
+<div class="reg-hoja" id="regHoja" onclick="if(event.target===this)regCerrar()">
+  <div class="reg-caja" role="dialog" aria-modal="true" aria-labelledby="regTit">
+    <span class="reg-asa" aria-hidden="true"></span>
+    <h3 id="regTit">¿Qué querés anotar?</h3>
+    <p class="sub">Un gasto o un ingreso. Cada carga suma Puntos Norte.</p>
+    <button type="button" class="reg-op top" onclick="regElegir('audio')"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><b>Dictalo</b><small>«Súper 18 mil con débito»</small></span></button>
+    <button type="button" class="reg-op" onclick="regElegir('foto')"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Sacale foto al ticket</b><small>Norte lee el monto y el comercio</small></span></button>
+    <button type="button" class="reg-op" onclick="regElegir('texto')"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16z"/></svg></span><span><b>Escribilo</b><small>Detalle, importe y rubro</small></span></button>
+    <button type="button" class="reg-link" onclick="regResumen()">Cargar el resumen de la tarjeta</button>
+  </div>
+</div>
+<div class="mas-hoja" id="masHoja" role="dialog" aria-label="Más"><div id="masCuerpo"></div></div>
+
 <!-- QUICK-ADD FAB -->
 <div class="fab">
   <div class="quick-panel" id="quickPanel">
@@ -4776,7 +4918,7 @@ html[data-tema="noche"] #page-dashboard > #rosaA { color: #1A4360; }
           </div>
           <div class="ayuda-bloque">
             <h4>En el celular</h4>
-            <p>Norte funciona igual en la computadora y en el teléfono. En el celular el menú se abre con el botón <strong>☰</strong> de arriba a la izquierda, y las transacciones se muestran compactadas en dos renglones para que entren en pantalla.</p>
+            <p>Norte funciona igual en la computadora y en el teléfono. En el celular, lo que más usás está en la barra de abajo: <strong>Inicio</strong>, <strong>Movimientos</strong>, <strong>Registrar</strong> (el botón grande del centro), <strong>Presupuesto</strong> y <strong>Más</strong>, donde está todo lo demás ordenado por tema. NortIA está arriba a la derecha. En <strong>Más › Cómo se ve</strong> podés activar la <strong>letra grande</strong>.</p>
             <div class="ayuda-tip">Podés instalar Norte como app en tu teléfono para abrirla desde el ícono, sin pasar por el navegador. Mirá la sección <strong>Tu cuenta</strong>.</div>
           </div>
           <div class="ayuda-tip">Podés usar Norte en varios dispositivos a la vez — los datos se sincronizan solos en la nube. El indicador <strong>☁️ Sincronizado</strong> del menú te confirma que está todo guardado.</div>
@@ -5555,7 +5697,7 @@ html[data-tema="noche"] #page-dashboard > #rosaA { color: #1A4360; }
               • La barra de arriba muestra tu progreso en puntos en todo momento.<br>
               • El <strong>punto rojo</strong> en el menú avisa que hay algo nuevo para vos: un capítulo recién liberado, una novedad en la bitácora o una respuesta a tu mensaje. El número es la suma de las tres, y se apaga cuando entrás.<br>
               • Si hacés varios días sin entrar, te llega un recordatorio por mail con un tip corto.<br>
-              • En el celular, el botón <strong>☰</strong> al lado del título te devuelve al menú principal.
+              • En el celular, la barra de abajo te lleva a Inicio, Movimientos, Presupuesto y Más.
             </div>
           </div>
         </div>
@@ -21298,7 +21440,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.80.002';
+const APP_VERSION = 'v005.81.000';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -26123,6 +26265,280 @@ function instAnotar() {
     if (instYa() && typeof lect !== 'undefined' && lect && !lect.psInst) { lect.psInst = Date.now(); lectEscribir('psInst', lect.psInst); }
   } catch (e) {}
 }
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   NAVEGACIÓN DEL CELULAR (v005.81.000)
+   ══════════════════════════════════════════════════════════════════════
+   Muestra A del lienzo «Norte · Navegación en el celular», votada en la
+   encuesta «Norte en el celular» (5 de 5: «Me gustaría mucho»).
+   Sólo en pantallas de hasta 880 px: abajo, fija, una barra con Inicio,
+   Movimientos, Registrar (en el centro, reemplaza al + flotante),
+   Presupuesto y Más. «Más» es una hoja con todo lo demás agrupado por tema.
+   En la compu no cambia nada: el menú de la izquierda sigue como estaba.
+   El menú lateral sigue existiendo en el celular (lo usa la guía de los
+   menús), sólo se oculta su botón ☰. */
+const BNAV_PROPIAS = { dashboard: 1, transacciones: 1, presupuesto: 1 };
+const BNAV_NT_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
+function bnavEsCelu() { try { return window.matchMedia('(max-width: 880px)').matches; } catch (e) { return false; } }
+function bnavTrack(ev, p) { try { if (typeof track === 'function') track(ev, p || {}); } catch (e) {} }
+function bnavAbierta(id) { const el = document.getElementById(id); return !!(el && el.classList.contains('show')); }
+
+function bnavIr(p) {
+  masCerrar(true); regCerrar(true);
+  try { closeQuickPanel(); } catch (e) {}
+  showPage(p);
+  bnavTrack('bnav_toque', { destino: p });
+}
+function bnavNortiaOk() { const n = document.getElementById('navNortia'); return !!(n && !n.classList.contains('disabled')); }
+function bnavNortia() {
+  masCerrar(true); regCerrar(true);
+  if (bnavNortiaOk()) { showPage('consultas'); bnavTrack('bnav_toque', { destino: 'nortia' }); }
+}
+// La píldora de NortIA arriba: en la barra de cada pantalla está en el HTML;
+// en Mi Rumbo, cuya cabecera se arma al dibujar el tablero, se agrega acá.
+function bnavPill() {
+  const r = document.getElementById('rumboHeaderRight');
+  if (r && !document.getElementById('ntPillRumbo')) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'ntPillRumbo'; b.className = 'nortia-top';
+    b.setAttribute('aria-label', 'Preguntale a NortIA');
+    b.innerHTML = BNAV_NT_SVG + 'NortIA';
+    b.onclick = bnavNortia;
+    r.insertBefore(b, r.firstChild);
+  }
+  const ok = bnavNortiaOk();
+  document.querySelectorAll('.nortia-top').forEach(function (b) { b.classList.toggle('nt-off', !ok); });
+}
+function bnavMarcar() {
+  const nav = document.getElementById('bnav'); if (!nav) return;
+  const mas = bnavAbierta('masHoja');
+  nav.querySelectorAll('[data-p]').forEach(function (b) {
+    const p = b.getAttribute('data-p');
+    const on = mas ? p === 'mas' : (p === curPage || (p === 'mas' && !BNAV_PROPIAS[curPage]));
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  const reg = document.getElementById('bnavReg');
+  if (reg) {
+    const ab = bnavAbierta('regHoja') || bnavAbierta('quickPanel');
+    reg.classList.toggle('abierto', ab);
+    const t = reg.querySelector('.t'); if (t) t.textContent = ab ? 'Cerrar' : 'Registrar';
+    reg.setAttribute('aria-label', ab ? 'Cerrar' : 'Registrar un gasto o ingreso');
+  }
+  // El número de Novedades sin leer, sobre «Más».
+  const g = document.getElementById('gpsNavBadge'), bd = document.getElementById('bnavMasBadge');
+  if (bd) {
+    const n = (g && g.style.display !== 'none') ? String(g.textContent || '').trim() : '';
+    bd.textContent = n; bd.classList.toggle('show', !!n);
+  }
+  try { bnavPill(); } catch (e) {}
+  if (curPage === 'transacciones') { const pt = document.getElementById('pageTitle'); if (pt) pt.textContent = bnavEsCelu() ? 'Movimientos' : 'Transacciones'; }
+}
+
+// ── Registrar: hoja con las tres formas de cargar ──
+function regAbrir() {
+  if (bnavAbierta('quickPanel')) { try { closeQuickPanel(); } catch (e) {} bnavMarcar(); return; }
+  if (bnavAbierta('regHoja')) { regCerrar(); return; }
+  masCerrar(true);
+  document.getElementById('regHoja').classList.add('show');
+  bnavMarcar();
+  bnavTrack('registrar_abierto', { desde: curPage });
+}
+function regCerrar(sinMarcar) {
+  const h = document.getElementById('regHoja'); if (h) h.classList.remove('show');
+  if (!sinMarcar) bnavMarcar();
+}
+function regElegir(modo) {
+  regCerrar(true);
+  try { fabElegir(modo); } catch (e) {}
+  bnavMarcar();
+  bnavTrack('registrar_modo', { modo: modo });
+}
+function regResumen() {
+  regCerrar(true);
+  showPage('transacciones');
+  try { document.getElementById('tcFileInput').click(); } catch (e) {}
+  bnavTrack('registrar_modo', { modo: 'resumen' });
+}
+
+// ── Más: todo lo demás, agrupado ──
+function masIr(fn) {
+  masCerrar();
+  try { fn(); } catch (e) {}
+}
+function masVis(id) { const el = document.getElementById(id); return !!(el && el.style.display !== 'none'); }
+function masItem(t, s, accion, extra) {
+  return '<button type="button" class="mas-i' + (extra && extra.off ? ' off' : '') + '" onclick="' + accion + '"' + (extra && extra.off ? ' disabled' : '') + '>' +
+    '<span class="tx"><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</span>' +
+    (extra && extra.badge ? '<span class="bd">' + extra.badge + '</span>' : '') +
+    '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
+}
+function masTilde(t, s, id, on, cambio) {
+  return '<label class="mas-i"><span class="tx"><b>' + t + '</b><small>' + s + '</small></span>' +
+    '<input type="checkbox" role="switch" id="' + id + '"' + (on ? ' checked' : '') + ' onchange="' + cambio + '"></label>';
+}
+function masGrupo(t, items) {
+  return '<div class="mas-g"><div class="mas-gt">' + t + '</div><div class="mas-l">' + items.join('') + '</div></div>';
+}
+function masPintar() {
+  const caja = document.getElementById('masCuerpo'); if (!caja) return;
+  const nom = String((document.getElementById('sidebarUsername') || {}).textContent || '').trim();
+  const hog = String((document.getElementById('sidebarEmpresa') || {}).textContent || '').trim();
+  const nov = (function () { const g = document.getElementById('gpsNavBadge'); return (g && g.style.display !== 'none') ? String(g.textContent || '').trim() : ''; })();
+  const noche = document.documentElement.getAttribute('data-tema') === 'noche';
+  const grande = document.documentElement.classList.contains('letra-grande');
+  const extras = [];
+  if (masVis('navGuia')) extras.push(masItem('Guía Pioneros', 'Los capítulos del club', 'masIr(function(){guiaIr()})'));
+  if (masVis('navDeriva')) extras.push(masItem('Deriva', 'Piloto', "masIr(function(){showPage('deriva')})"));
+  if (masVis('navAdmin')) extras.push(masItem('Admin', 'Panel de Norte', "masIr(function(){showPage('admin')})"));
+  caja.innerHTML =
+    '<h2 class="mas-h1">Más</h2>' +
+    '<button type="button" class="mas-yo" onclick="masIr(function(){openMiPerfil()})">' +
+      '<span class="av">' + esc((nom || '?').charAt(0).toUpperCase()) + '</span>' +
+      '<span class="tx"><b>' + esc(nom && nom !== '—' ? nom : 'Mi perfil') + (hog ? ' · ' + esc(hog) : '') + '</b><small>Tu perfil y tu cuenta</small></span>' +
+      '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' +
+    (extras.length ? masGrupo('Para vos', extras) : '') +
+    masGrupo('Tarjetas', [
+      masItem('Cargar el resumen', 'Subí el PDF y Norte lo ordena', "masIr(function(){showPage('transacciones');document.getElementById('tcFileInput').click()})"),
+      masItem('Pagar la tarjeta', 'Marcá pagado el resumen de una vez', "masIr(function(){showPage('transacciones');openPagarTC()})"),
+      masItem('Deuda en cuotas', 'Lo que falta pagar mes a mes', "masIr(function(){openDeudaCuotas()})")
+    ]) +
+    masGrupo('Entender tu plata', [
+      masItem('Análisis', 'En qué se te va', "masIr(function(){showPage('analisis')})"),
+      masItem('Reportes', 'Mes a mes y por rubro', "masIr(function(){showPage('reportes')})"),
+      masItem('El Cuaderno', 'Cuánto salió la última vez', "masIr(function(){showPage('cuaderno')})"),
+      masItem('NortIA', bnavNortiaOk() ? 'Preguntale lo que quieras' : 'No está en tu plan', 'masIr(function(){bnavNortia()})', { off: !bnavNortiaOk() })
+    ]) +
+    masGrupo('Ahorro y premios', [
+      masItem('Reserva', 'Lo que vas apartando', "masIr(function(){showPage('reserva')})"),
+      masItem('Puntos Norte', 'Tus puntos y canjes', "masIr(function(){showPage('puntos')})"),
+      masItem('Novedades', 'Lo nuevo de Norte', "masIr(function(){showPage('tugps')})", { badge: nov })
+    ]) +
+    masGrupo('Tu cuenta', [
+      masItem('Mi plan', 'Qué incluye y cómo cambiarlo', 'masIr(function(){openPlanModal()})'),
+      masItem('Mis hogares', 'Cambiar de hogar o crear otro', 'masIr(function(){openHogaresModal()})'),
+      masItem('Ayuda', 'Guías y preguntas frecuentes', 'masIr(function(){openAyuda()})'),
+      masItem('Exportar mis datos', 'Una copia de todo, en un archivo', 'masIr(function(){exportarDatos()})'),
+      masItem('Importar una copia', 'Restaurar desde un archivo', "masIr(function(){document.getElementById('importDataInput').click()})"),
+      masItem('Cerrar sesión', '', 'masIr(function(){doLogout()})')
+    ]) +
+    masGrupo('Cómo se ve', [
+      masTilde('Letra grande', 'Todo un poco más grande en este celular', 'masLetra', grande, 'letraGrande(this.checked)'),
+      masTilde('Modo noche', 'Fondo oscuro', 'masNoche', noche, 'masModoNoche()')
+    ]) +
+    '<div class="mas-ver">Norte ' + esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : '') + '</div>';
+}
+function masAbrir() {
+  if (bnavAbierta('masHoja')) { masCerrar(); return; }
+  regCerrar(true);
+  try { closeQuickPanel(); } catch (e) {}
+  masPintar();
+  const h = document.getElementById('masHoja');
+  h.classList.add('show'); h.scrollTop = 0;
+  bnavMarcar();
+  bnavTrack('mas_abierto', { desde: curPage });
+}
+function masCerrar(sinMarcar) {
+  const h = document.getElementById('masHoja'); if (h) h.classList.remove('show');
+  if (!sinMarcar) bnavMarcar();
+}
+function masModoNoche() {
+  try { norteTemaAlternar(); } catch (e) {}
+  const c = document.getElementById('masNoche');
+  if (c) c.checked = document.documentElement.getAttribute('data-tema') === 'noche';
+}
+
+// ── Letra grande (sólo celular): agranda el texto un 15% con text-size-adjust,
+// sin tocar los 1.500 tamaños fijos de la app. Se guarda en este aparato. ──
+function letraGrande(on) {
+  document.documentElement.classList.toggle('letra-grande', !!on);
+  try { localStorage.setItem('norteLetraGrande', on ? '1' : '0'); } catch (e) {}
+  bnavTrack('letra_grande', { on: on ? 1 : 0 });
+}
+try { if (localStorage.getItem('norteLetraGrande') === '1') document.documentElement.classList.add('letra-grande'); } catch (e) {}
+
+// ── Enganches: que la barra se entere de cada cambio de pantalla ──
+(function () {
+  try {
+    const _sp = showPage;
+    showPage = function () { const r = _sp.apply(this, arguments); try { masCerrar(true); regCerrar(true); bnavMarcar(); } catch (e) {} return r; };
+  } catch (e) {}
+  try {
+    const _tq = toggleQuickPanel;
+    toggleQuickPanel = function () { const r = _tq.apply(this, arguments); try { regCerrar(true); masCerrar(true); bnavMarcar(); } catch (e) {} return r; };
+    const _cq = closeQuickPanel;
+    closeQuickPanel = function () { const r = _cq.apply(this, arguments); try { bnavMarcar(); } catch (e) {} return r; };
+  } catch (e) {}
+  try {
+    const _nb = novPintarBadge;
+    novPintarBadge = function () { const r = _nb.apply(this, arguments); try { bnavMarcar(); } catch (e) {} return r; };
+  } catch (e) {}
+  try {
+    const _rd = renderDash;
+    renderDash = function () { const r = _rd.apply(this, arguments); try { bnavPill(); } catch (e) {} return r; };
+  } catch (e) {}
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if (bnavAbierta('regHoja')) regCerrar();
+    else if (bnavAbierta('masHoja')) masCerrar();
+  });
+  const ini = function () { try { bnavMarcar(); } catch (e) {} };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ini); else setTimeout(ini, 0);
+  window.addEventListener('load', function () { setTimeout(ini, 400); });
+})();
+
+// ── Inicio: cuánto te queda este mes, en grande (sólo celular) ──
+// Toma los mismos números que ya muestran las tarjetas de Ingresos, Gastos y
+// Balance (con dólares y todo), así nunca dicen cosas distintas. En el
+// celular esas tres tarjetas se esconden: las reemplaza esta.
+function heroNum(txt) {
+  const s = String(txt || '').replace(/[^0-9,.\-−]/g, '').replace(/−/g, '-').replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(s); return isNaN(n) ? 0 : n;
+}
+function heroPintar() {
+  const grid = document.querySelector('#page-dashboard .cards-grid'); if (!grid) return;
+  let h = document.getElementById('rumboHero');
+  if (!h) { h = document.createElement('div'); h.id = 'rumboHero'; h.className = 'rumbo-hero'; const rd = document.getElementById('rdBanda'); const ref = (rd && rd.parentNode === grid.parentNode) ? rd : grid; grid.parentNode.insertBefore(h, ref); }
+  const t = function (id) { return String((document.getElementById(id) || {}).textContent || '').trim(); };
+  const ing = t('d-ing'), gas = t('d-gas'), bal = t('d-bal');
+  const nI = heroNum(ing), nG = heroNum(gas), nB = heroNum(bal);
+  const pct = nI > 0 ? Math.max(0, Math.min(100, Math.round(nG / nI * 100))) : (nG > 0 ? 100 : 0);
+  const pasado = nB < 0;
+  h.innerHTML =
+    '<div class="rh-lbl">' + (pasado ? 'Te pasaste este mes' : 'Te queda este mes') + '</div>' +
+    '<div class="rh-val' + (pasado ? ' neg' : '') + '">' + esc(bal || '$0') + '</div>' +
+    '<div class="rh-bar" role="img" aria-label="Gastaste el ' + pct + '% de lo que entró"><span style="width:' + pct + '%"></span></div>' +
+    '<div class="rh-pie"><span>Entró <b>' + esc(ing || '$0') + '</b></span><span>Salió <b class="s">' + esc(gas || '$0') + '</b></span></div>';
+}
+
+// ── Movimientos: filtros y acciones guardados en dos botones (sólo celular) ──
+function txmToggle(k) {
+  const cls = k === 'filtros' ? 'txm-f' : 'txm-a';
+  const on = !document.body.classList.contains(cls);
+  document.body.classList.toggle(cls, on);
+  const b = document.getElementById(k === 'filtros' ? 'txmFiltrar' : 'txmMas');
+  if (b) { b.classList.toggle('on', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  bnavTrack('mov_' + k, { on: on ? 1 : 0 });
+}
+function txmContar() {
+  let n = 0;
+  const v = function (id) { const el = document.getElementById(id); return el ? el.value : ''; };
+  if (v('rubroFilt')) n++;
+  if (v('extFilt')) n++;
+  if (v('txOrdenSel')) n++;
+  const yo = document.querySelector('#autorFilterGroup .tgl-btn.active');
+  if (yo && /solo yo/i.test(yo.textContent || '')) n++;
+  const s = document.getElementById('txmFiltN'); if (s) s.textContent = n ? ' · ' + n : '';
+}
+(function () {
+  try {
+    const _rd2 = renderDash;
+    renderDash = function () { const r = _rd2.apply(this, arguments); try { heroPintar(); } catch (e) {} return r; };
+  } catch (e) {}
+  document.addEventListener('change', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('#page-transacciones .filters')) txmContar(); });
+  document.addEventListener('click', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('#autorFilterGroup')) setTimeout(txmContar, 0); });
+})();
 
 /* ── Tu primera semana (Mi Rumbo) ─────────────────────────────────────── */
 const PS_DIAS = 14;
