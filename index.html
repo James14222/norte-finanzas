@@ -2616,6 +2616,12 @@ html[data-tema="noche"] .qp-modo.qp-modo-texto { color:#8fb2ff; }
   .rumbo-hero .rh-bar span { display: block; height: 100%; background: #FF8A5C; border-radius: 6px; }
   .rumbo-hero .rh-pie { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; margin-top: 8px; color: var(--text); }
   .rumbo-hero .rh-pie b.s { color: #E8603A; }
+  .rumbo-hero .rh-usd { font-size: 13.5px; line-height: 1.45; color: var(--muted); margin-top: 6px; }
+  .rumbo-hero .rh-usd b { color: var(--text); }
+  .rumbo-hero .rh-acc:empty { display: none; }
+  .rumbo-hero .rh-acc .pd-linea { font-size: 14px; margin-top: 12px; }
+  .rumbo-hero .rh-acc .pd-btn { min-height: 48px; font-size: 15px; margin-top: 12px; border-radius: 12px; }
+  .rumbo-hero .rh-acc .bal-apartar { min-height: 46px; font-size: 14.5px; border-radius: 12px; }
   [data-tema="noche"] .rumbo-hero .rh-pie b.s { color: #FF8A5C; }
   #page-dashboard .cards-grid .card.k-ing, #page-dashboard .cards-grid .card.k-gas, #page-dashboard .cards-grid .card.k-bal { display: none !important; }
 
@@ -4952,7 +4958,7 @@ html[data-tema="noche"] #page-dashboard > #rosaA { color: #1A4360; }
               <strong>Ejemplo:</strong> en octubre entraron $1.800.000, gastaste $1.500.000 y apartaste $100.000: tenés <strong>$200.000</strong> de plata disponible para pasar a noviembre.
             </div>
             <ol class="ayuda-steps">
-              <li>Cuando el mes terminó, en la tarjeta <strong>Balance</strong> aparece el botón <strong>➜ Pasar la plata disponible a noviembre</strong>. Los primeros días del mes nuevo, Mi Rumbo también te lo recuerda.</li>
+              <li>Cuando el mes terminó, en la tarjeta <strong>Balance</strong> (en el celular, debajo de <strong>Te queda este mes</strong>) aparece el botón <strong>➜ Pasar la plata disponible a noviembre</strong>. Los primeros días del mes nuevo, Mi Rumbo también te lo recuerda.</li>
               <li>Ves la cuenta, elegís cuánto pasar (como mucho, lo disponible) y confirmás.</li>
               <li>En noviembre, el Balance muestra <strong>+ $200.000 disponible de octubre</strong> y la <strong>Plata disponible</strong> del mes.</li>
             </ol>
@@ -21440,7 +21446,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.81.000';
+const APP_VERSION = 'v005.81.001';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -26499,18 +26505,47 @@ function heroNum(txt) {
 function heroPintar() {
   const grid = document.querySelector('#page-dashboard .cards-grid'); if (!grid) return;
   let h = document.getElementById('rumboHero');
-  if (!h) { h = document.createElement('div'); h.id = 'rumboHero'; h.className = 'rumbo-hero'; const rd = document.getElementById('rdBanda'); const ref = (rd && rd.parentNode === grid.parentNode) ? rd : grid; grid.parentNode.insertBefore(h, ref); }
+  if (!h) {
+    h = document.createElement('div'); h.id = 'rumboHero'; h.className = 'rumbo-hero';
+    h.innerHTML = '<div class="rh-top"></div><div class="rh-acc"></div>';
+    const rd = document.getElementById('rdBanda'); const ref = (rd && rd.parentNode === grid.parentNode) ? rd : grid;
+    grid.parentNode.insertBefore(h, ref);
+  }
   const t = function (id) { return String((document.getElementById(id) || {}).textContent || '').trim(); };
   const ing = t('d-ing'), gas = t('d-gas'), bal = t('d-bal');
   const nI = heroNum(ing), nG = heroNum(gas), nB = heroNum(bal);
   const pct = nI > 0 ? Math.max(0, Math.min(100, Math.round(nG / nI * 100))) : (nG > 0 ? 100 : 0);
   const pasado = nB < 0;
-  h.innerHTML =
+  // Dólares que no se suman a los pesos (cuando se cuentan aparte) y la nota de
+  // cómo daba sin contar el dólar: estaban en las tarjetas que acá se esconden.
+  const uI = t('d-ing-usd'), uG = t('d-gas-usd');
+  const sub = (document.getElementById('d-bal-sub') || {}).innerHTML || '';
+  const notas = [];
+  if (uI) notas.push('Además entró <b>' + esc(uI) + '</b>');
+  if (uG) notas.push('Además salió <b>' + esc(uG) + '</b>');
+  if (/Sin contar el d/.test(sub)) notas.push(sub.replace(/^[^<]*<br>/, ''));
+  h.querySelector('.rh-top').innerHTML =
     '<div class="rh-lbl">' + (pasado ? 'Te pasaste este mes' : 'Te queda este mes') + '</div>' +
     '<div class="rh-val' + (pasado ? ' neg' : '') + '">' + esc(bal || '$0') + '</div>' +
     '<div class="rh-bar" role="img" aria-label="Gastaste el ' + pct + '% de lo que entró"><span style="width:' + pct + '%"></span></div>' +
-    '<div class="rh-pie"><span>Entró <b>' + esc(ing || '$0') + '</b></span><span>Salió <b class="s">' + esc(gas || '$0') + '</b></span></div>';
+    '<div class="rh-pie"><span>Entró <b>' + esc(ing || '$0') + '</b></span><span>Salió <b class="s">' + esc(gas || '$0') + '</b></span></div>' +
+    (notas.length ? '<div class="rh-usd">' + notas.join('<br>') + '</div>' : '');
+  heroMoverBotones();
 }
+// Plata disponible y Apartar para la Reserva: en el celular, adentro de «Te
+// queda este mes»; en la compu, en la tarjeta Balance, donde estuvieron siempre.
+// Se mueven los mismos elementos (mismos ids): pdPintar() y la Reserva los
+// siguen encontrando y actualizando sin enterarse.
+function heroMoverBotones() {
+  const h = document.getElementById('rumboHero'), bal = document.querySelector('#page-dashboard .cards-grid .card.k-bal');
+  if (!h || !bal) return;
+  const acc = h.querySelector('.rh-acc'); if (!acc) return;
+  const celu = bnavEsCelu();
+  const ids = celu ? ['pdLinea', 'pdBtn', 'dBalApartar'] : ['dBalApartar', 'pdLinea', 'pdBtn'];
+  const dest = celu ? acc : bal;
+  ids.forEach(function (id) { const el = document.getElementById(id); if (el && el.parentNode !== dest) dest.appendChild(el); });
+}
+try { window.matchMedia('(max-width: 880px)').addEventListener('change', function () { try { heroMoverBotones(); } catch (e) {} }); } catch (e) {}
 
 // ── Movimientos: filtros y acciones guardados en dos botones (sólo celular) ──
 function txmToggle(k) {
