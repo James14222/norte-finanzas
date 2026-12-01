@@ -3027,10 +3027,29 @@ html[data-tema="noche"] .guia-aviso-eti { color: #6FE0CC; }
       .tx-acciones .tc-bloque .btn{font-size:11.5px;padding:6px 8px}
       .tx-acciones .tc-ayuda-btn{width:20px;height:20px;flex-basis:20px;font-size:11px}
       .tx-acciones > .btn-primary{margin-left:auto;font-weight:700}
+      /* v005.82.001: el botón de más uso, un poco más grande y con un leve resplandor */
+      .tx-acciones > .btn-primary.tx-agregar{font-size:14.5px;font-weight:800;padding:9px 20px;border-radius:11px;
+        box-shadow:0 0 0 3px rgba(255,138,92,.22),0 4px 14px rgba(255,138,92,.35);transition:transform .12s,box-shadow .12s}
+      .tx-acciones > .btn-primary.tx-agregar:hover{transform:translateY(-1px);box-shadow:0 0 0 4px rgba(255,138,92,.30),0 6px 18px rgba(255,138,92,.42)}
     }
     @media (min-width:881px) and (max-width:1599px){
       .tx-acciones .tx-l{display:none}
     }
+    /* Ventana al pagar la tarjeta (v005.82.001) */
+    .tcpa-ov{position:fixed;inset:0;z-index:1300;background:rgba(6,16,24,.45);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeUp .16s ease}
+    .tcpa{position:relative;overflow:hidden;width:100%;max-width:380px;background:var(--card);color:var(--text);border-radius:20px;padding:26px 24px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);border:1px solid var(--border)}
+    .tcpa-ic{width:56px;height:56px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;background:rgba(22,163,74,.14);color:#16a34a}
+    html[data-tema="noche"] .tcpa-ic{color:#5EE0A0;background:rgba(94,224,160,.14)}
+    .tcpa-tit{font-size:19px;font-weight:800}
+    .tcpa-txt{font-size:15px;line-height:1.5;margin-top:8px}
+    .tcpa-monto{font-size:32px;font-weight:800;letter-spacing:-.01em;margin-top:4px;white-space:nowrap}
+    .tcpa-sub{font-size:13px;color:var(--muted);margin-top:6px}
+    .tcpa-ok{margin-top:18px;min-width:150px;justify-content:center}
+    .tcpa-barra{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--border)}
+    .tcpa-barra span{display:block;height:100%;width:100%;background:#FF8A5C;transform-origin:left;animation:tcpaBarra 7s linear forwards}
+    @keyframes tcpaBarra{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+    @media (prefers-reduced-motion: reduce){.tcpa-barra span{animation:none}}
+
     /* Los filtros en la computadora (v005.58.003): «Todos / Solo yo» al final de
        la primera línea, a la derecha. El ::after corta la línea ahí, y abajo van
        el gasto por integrante y el saldo pendiente, juntos en un renglón. Si en
@@ -4258,7 +4277,7 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
               <div class="tc-pop-nota">Separar los dos momentos es lo que te deja ver cuánto gastaste con la tarjeta antes de que la plata salga de tu cuenta.</div>
             </div>
           </div>
-            <button class="btn btn-primary" onclick="openModal()" data-nom="Agregar" data-tip="Cargá un movimiento nuevo: un gasto o un ingreso.">+ Agregar</button>
+            <button class="btn btn-primary tx-agregar" onclick="openModal()" data-nom="Agregar" data-tip="Cargá un movimiento nuevo: un gasto o un ingreso.">+ Agregar</button>
             <div class="bulk-bar" id="bulkBar">
               <span id="bulkCount">0 seleccionados</span>
               <button class="btn btn-secondary" onclick="clearSelectionTx()">Cancelar</button>
@@ -11538,18 +11557,48 @@ function renderPagarTCCombos(mes) {
   }).join('');
 }
 
+// Ventana temporal al registrar el pago de una tarjeta (v005.82.001).
+let _tcpaTimer = null;
+function tcPagoAviso(p) {
+  tcPagoAvisoCerrar();
+  const [y, m] = String(p.mes || '').split('-').map(Number);
+  const mesTxt = (m && y) ? MESES[m - 1] + ' ' + y : '';
+  const usd = p.moneda === 'USD';
+  const monto = usd ? 'U$S ' + Number(p.total || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : fmtP(p.total || 0);
+  const ov = document.createElement('div');
+  ov.id = 'tcPagoAv'; ov.className = 'tcpa-ov';
+  ov.addEventListener('click', function (e) { if (e.target === ov) tcPagoAvisoCerrar(); });
+  ov.innerHTML = '<div class="tcpa" role="alertdialog" aria-modal="true" aria-labelledby="tcpaTit" aria-describedby="tcpaTxt">' +
+    '<div class="tcpa-ic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
+    '<div class="tcpa-tit" id="tcpaTit">Pago registrado</div>' +
+    '<div class="tcpa-txt" id="tcpaTxt">Acabás de pagar <b>' + esc(p.banco) + '</b> en <b>' + (usd ? 'dólares (USD)' : 'pesos (ARS)') + '</b> por un monto de</div>' +
+    '<div class="tcpa-monto">' + esc(monto) + '</div>' +
+    '<div class="tcpa-sub">' + p.count + (p.count === 1 ? ' consumo' : ' consumos') + (mesTxt ? ' del resumen de ' + esc(mesTxt) : '') + (p.count === 1 ? ' quedó pagado.' : ' quedaron pagados.') + '</div>' +
+    '<button type="button" class="btn btn-primary tcpa-ok" onclick="tcPagoAvisoCerrar()">Entendido</button>' +
+    '<div class="tcpa-barra" aria-hidden="true"><span></span></div></div>';
+  document.body.appendChild(ov);
+  try { ov.querySelector('.tcpa-ok').focus(); } catch (e) {}
+  _tcpaTimer = setTimeout(tcPagoAvisoCerrar, 7000);
+}
+function tcPagoAvisoCerrar() {
+  if (_tcpaTimer) { clearTimeout(_tcpaTimer); _tcpaTimer = null; }
+  const ov = document.getElementById('tcPagoAv'); if (ov) ov.remove();
+}
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && document.getElementById('tcPagoAv')) tcPagoAvisoCerrar(); });
+
 function ejecutarPagoTC(gi, moneda, mes) {
   const grupo = (window._tcPagoGrupos || [])[gi];
   if (!grupo) return;
   const etiqueta = grupo.etiqueta;
   const all = getData();
-  let count = 0;
+  let count = 0, total = 0;
   const updated = all.map(t => {
     const etq = getBancoLabel({ banco: getBanco(t) || 'TC' }) || (getBanco(t) || 'TC');
     if (!isTCOrigen(t) || etq !== etiqueta || t.mes !== mes || t.tcPagado !== false) return t;
     const esUSD = (Number(t.impUSD) || 0) !== 0 && !(Number(t.impPesos) || 0);
     if ((moneda === 'USD') !== esUSD) return t;
     count++;
+    total += moneda === 'ARS' ? (Number(t.impPesos) || 0) : (Number(t.impUSD) || 0);
     return {
       ...t,
       tcPagado: true,
@@ -11562,12 +11611,7 @@ function ejecutarPagoTC(gi, moneda, mes) {
   render();
   // Refrescar el panel (puede quedar abierto para pagar otras combos)
   renderPagarTCCombos(mes);
-  // Toast
-  const toast = document.createElement('div');
-  toast.textContent = `✓ ${count} gasto${count!==1?'s':''} de ${etiqueta} en ${moneda} marcado${count!==1?'s':''} como pagado${count!==1?'s':''}`;
-  Object.assign(toast.style, { position:'fixed', bottom:'24px', left:'50%', transform:'translateX(-50%)', background:'var(--success)', color:'#fff', padding:'10px 22px', borderRadius:'999px', fontSize:'14px', fontWeight:'600', zIndex:'9999', boxShadow:'0 4px 16px rgba(0,0,0,.2)', pointerEvents:'none' });
-  document.body.appendChild(toast);
-  setTimeout(() => toast.remove(), 3000);
+  if (count) tcPagoAviso({ banco: etiqueta, moneda: moneda, total: total, count: count, mes: mes });
 }
 
 // ── SYNC (Firebase Realtime Database) ───────────────────────
@@ -21549,7 +21593,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.82.000';
+const APP_VERSION = 'v005.82.001';
 let novEntradas = [];
 
 function novLeida(e) {
