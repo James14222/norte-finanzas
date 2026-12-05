@@ -2938,6 +2938,11 @@ html[data-tema="noche"] .qp-modo.qp-modo-texto { color:#8fb2ff; }
 .verif-aviso .guia-aviso-eti { color: #b45309; }
 html[data-tema="noche"] .verif-aviso .guia-aviso-eti { color: #E8C050; }
 .verif-aviso .guia-aviso-btn { background: #FF8A5C; color: #0c1c2b; }
+/* Resumen leído en /pioneros (v005.84.000) */
+.imp-aviso { background: linear-gradient(135deg, rgba(255,138,92,.16), rgba(111,224,204,.08)), var(--card); border-color: rgba(255,138,92,.55); }
+.imp-aviso .guia-aviso-eti { color: #c2410c; }
+html[data-tema="noche"] .imp-aviso .guia-aviso-eti { color: #FF8A5C; }
+.imp-aviso .guia-aviso-btn { background: #FF8A5C; color: #0c1c2b; }
 .verif-acc { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; align-items: stretch; }
 .verif-ya { background: none; border: none; color: var(--muted); font: 600 12.5px inherit; font-family: inherit; cursor: pointer; padding: 6px 4px; text-decoration: underline; }
 @media (max-width: 880px) { .verif-acc { flex: 1 1 100%; } }
@@ -4072,6 +4077,8 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
       <!-- Guía Pioneros: en qué capítulo vas (v005.63.000). Lo pinta guiaActualizar.
            Va primero, antes de los números: en el celular, más abajo no se veía. -->
       <!-- Confirmá tu mail (v005.83.000): sólo Pioneros 2 sin confirmar. Lo pinta verifPintar. -->
+      <!-- Resumen que dejó leído en /pioneros (v005.84.000). Lo pinta impPendPintar. -->
+      <div class="guia-aviso imp-aviso" id="impPendAviso" style="display:none" role="status"></div>
       <div class="guia-aviso verif-aviso" id="verifAviso" style="display:none" role="status"></div>
       <div class="guia-aviso" id="guiaAviso" style="display:none"></div>
       <!-- Plata disponible: recordatorio al empezar el mes o aviso para ajustar (v005.64.000) -->
@@ -10873,7 +10880,9 @@ async function tcPdfPreparar(file) {
   if (pi) { pi.style.display = 'block'; pi.innerHTML = '<div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:13px;color:var(--muted)">📄 Leyendo el resumen…</div>'; }
   try {
     var buf = await file.arrayBuffer();
-    var res = await tcpProcesarPdf(buf);
+    // v005.84.000: el resumen que la persona ya leyó en /pioneros viene armado.
+    var _prev = window._tcResPrevio; window._tcResPrevio = null;
+    var res = _prev ? Object.assign({ ok: true, subtotales: [] }, _prev) : await tcpProcesarPdf(buf);
     if (!res.ok) {
       var seguir = confirm('No reconocemos el formato de este banco todavía.\n\n¿Querés que lo lea NortIA?\nUsa una carga de tu cupo mensual de foto/voz.');
       if (!seguir) { tcPdfCancelar(pb, pi); return; }
@@ -21603,7 +21612,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.83.000';
+const APP_VERSION = 'v005.84.000';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -30438,6 +30447,82 @@ function guiaFechaCap(p, n) {
 if (!window.norteEv) window.norteEv = function (ev, accion, valor) {
   try { if (typeof window.track === 'function') window.track(ev, valor === undefined ? { accion: accion } : { accion: accion, valor: valor }); } catch (e) {}
 };
+/* ── RESUMEN LEÍDO EN /pioneros (v005.84.000) ─────────────────────────────
+   La persona subió su PDF en la página de Pioneros antes de crear la cuenta.
+   tomarImportPendiente lo devuelve; «Cargarlo» abre la importación de siempre
+   con el resumen ya leído, y recién cuando se importa se borra del servidor. */
+var _impPend = null;
+async function impPendLlamar(accion) {
+  var idToken = await firebase.auth().currentUser.getIdToken();
+  var r = await fetch('https://us-central1-norte-finanzas.cloudfunctions.net/tomarImportPendiente',
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: idToken, accion: accion }) });
+  return r.json();
+}
+async function impPendRevisar() {
+  try {
+    if (!firebase.auth().currentUser) return;
+    var j = await impPendLlamar('leer');
+    _impPend = (j && j.resumen && Array.isArray(j.resumen.filas) && j.resumen.filas.length) ? j.resumen : null;
+    impPendPintar();
+    if (_impPend) { try { window.norteEv('import_pioneros', 'ver'); } catch (e) {} }
+  } catch (e) {}
+}
+function impPendPintar() {
+  var av = document.getElementById('impPendAviso');
+  if (!av) return;
+  if (!_impPend) { av.style.display = 'none'; av.innerHTML = ''; return; }
+  var p = _impPend, t = p.totales || {};
+  var nC = p.filas.filter(function (f) { return f.tipo === 'consumo'; }).length;
+  var total = '$' + Math.round(t.totalArs || 0).toLocaleString('es-AR') + (t.totalUsd > 0 ? ' + US$' + (Math.round(t.totalUsd * 100) / 100).toLocaleString('es-AR') : '');
+  av.innerHTML = '<div class="guia-aviso-ico" aria-hidden="true">📄</div>'
+    + '<div class="guia-aviso-txt"><div class="guia-aviso-eti">Tu resumen ya está leído</div>'
+    + '<div class="guia-aviso-tit">Cargá tu resumen de ' + esc(p.banco || 'tu tarjeta') + '</div>'
+    + '<div class="guia-aviso-sub"><b>' + nC + ' consumos</b> · total <b>' + total + '</b>. Lo leíste en la página de Pioneros: elegí el mes y queda en Norte.</div></div>'
+    + '<div class="verif-acc"><button class="guia-aviso-btn" onclick="impPendCargar()">Cargarlo ahora</button>'
+    + '<button class="verif-ya" onclick="impPendDescartar()">Descartar</button></div>';
+  av.style.display = 'flex';
+}
+function impPendCargar() {
+  if (!_impPend) return;
+  try { window.norteEv('import_pioneros', 'cargar'); } catch (e) {}
+  window._tcResPrevio = _impPend; window._impPendActivo = true;
+  var f;
+  try { f = new File([new Uint8Array(0)], 'Resumen ' + (_impPend.banco || 'tarjeta') + '.pdf', { type: 'application/pdf' }); }
+  catch (e) { f = new Blob([new Uint8Array(0)], { type: 'application/pdf' }); f.name = 'Resumen.pdf'; }
+  try { showPage('transacciones'); } catch (e) {}
+  handleTCFile(f);
+}
+async function impPendDescartar() {
+  if (!confirm('¿Descartamos el resumen que leíste en la página de Pioneros? Lo podés volver a subir cuando quieras.')) return;
+  try { window.norteEv('import_pioneros', 'descartar'); } catch (e) {}
+  try { await impPendLlamar('borrar'); } catch (e) {}
+  _impPend = null; impPendPintar();
+}
+(function () {
+  var _cf = window.confirmTCImport;
+  if (typeof _cf === 'function') window.confirmTCImport = function () {
+    var act = window._impPendActivo, antes = 0;
+    try { antes = (getData() || []).length; } catch (e) {}
+    var r = _cf.apply(this, arguments);
+    var despues = antes; try { despues = (getData() || []).length; } catch (e) {}
+    if (act && despues > antes) {
+      window._impPendActivo = false; _impPend = null; impPendPintar();
+      try { window.norteEv('import_pioneros', 'cargado'); } catch (e) {}
+      impPendLlamar('borrar').catch(function () {});
+    }
+    return r;
+  };
+  var _ci = window.closeImport;
+  if (typeof _ci === 'function') window.closeImport = function () { var r = _ci.apply(this, arguments); window._impPendActivo = false; window._tcResPrevio = null; return r; };
+  var _bo = window.bootApp;
+  if (typeof _bo === 'function') window.bootApp = async function () {
+    var r = await _bo.apply(this, arguments);
+    setTimeout(impPendRevisar, 2500);
+    return r;
+  };
+  // Por si la sesión arrancó antes de instalar el envoltorio de bootApp.
+  setTimeout(function () { try { if (firebase.auth().currentUser && !_impPend) impPendRevisar(); } catch (e) {} }, 6000);
+})();
 var _verifMsg = '';
 function verifPintar() {
   var av = document.getElementById('verifAviso');
