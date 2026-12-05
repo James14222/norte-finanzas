@@ -2933,6 +2933,14 @@ html[data-tema="noche"] .qp-modo.qp-modo-texto { color:#8fb2ff; }
 .guia-aviso-btn { flex: 0 0 auto; background: #2563EB; color: #fff; border: none; border-radius: 9px; padding: 10px 16px; font-size: 13.5px;
   font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
 .guia-aviso-btn:hover { opacity: .9; }
+/* Confirmá tu mail (v005.83.000) */
+.verif-aviso { background: linear-gradient(135deg, rgba(232,192,80,.16), rgba(255,138,92,.07)), var(--card); border-color: rgba(232,192,80,.55); }
+.verif-aviso .guia-aviso-eti { color: #b45309; }
+html[data-tema="noche"] .verif-aviso .guia-aviso-eti { color: #E8C050; }
+.verif-aviso .guia-aviso-btn { background: #FF8A5C; color: #0c1c2b; }
+.verif-acc { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; align-items: stretch; }
+.verif-ya { background: none; border: none; color: var(--muted); font: 600 12.5px inherit; font-family: inherit; cursor: pointer; padding: 6px 4px; text-decoration: underline; }
+@media (max-width: 880px) { .verif-acc { flex: 1 1 100%; } }
 @media (max-width: 880px) {
   .guia-aviso { flex-wrap: wrap; }
   .guia-aviso-btn { flex: 1 1 100%; }
@@ -4063,6 +4071,8 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
     <div id="page-dashboard" class="page active" style="position:relative"><div id="rumboDeco"></div><div id="rumboHeader"></div><div id="fxStrip" class="fx-strip" style="display:none"></div>
       <!-- Guía Pioneros: en qué capítulo vas (v005.63.000). Lo pinta guiaActualizar.
            Va primero, antes de los números: en el celular, más abajo no se veía. -->
+      <!-- Confirmá tu mail (v005.83.000): sólo Pioneros 2 sin confirmar. Lo pinta verifPintar. -->
+      <div class="guia-aviso verif-aviso" id="verifAviso" style="display:none" role="status"></div>
       <div class="guia-aviso" id="guiaAviso" style="display:none"></div>
       <!-- Plata disponible: recordatorio al empezar el mes o aviso para ajustar (v005.64.000) -->
       <div class="pd-aviso" id="pdAviso" style="display:none"></div>
@@ -21593,7 +21603,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.82.001';
+const APP_VERSION = 'v005.83.000';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -29447,7 +29457,7 @@ function subtituloRumbo() {
                 (d.umbral === undefined ? 10 : d.umbral) + ' o menos.') + '</div>';
           html += '<div style="font-size:12px;color:var(--muted);margin-top:14px;line-height:1.55;border-top:1px solid var(--border);padding-top:12px">' +
             'Los <b>tomados</b> no se editan a mano: los lleva el alta y los devuelve la revision diaria ' +
-            'cuando alguien no verifica el mail en 48 h o no completa los cuatro capitulos en 30 dias. ' +
+            'cuando alguien no verifica el mail en 7 dias (y tampoco empezo a usar Norte) o no completa los cuatro capitulos en 30 dias. ' +
             'Si baja el tope por debajo de los tomados, no se echa a nadie: simplemente no entran mas. ' +
             '<br><br>El <b>numero de lugares libres no se publica</b> hasta que queden pocos: un contador ' +
             'que no se mueve es un cartel que dice que nadie se anoto. Arriba del umbral el servidor ' +
@@ -30420,7 +30430,65 @@ function guiaFechaCap(p, n) {
     return f.getDate() + ' de ' + m[f.getMonth()];
   } catch (e) { return ''; }
 }
+/* ── CONFIRMÁ TU MAIL (v005.83.000) ───────────────────────────────────────
+   Sale de obtenerProgramaGuiado (window._guiaDatos.verificacion): Pioneros 2 que
+   no confirmaron. Antes la cuenta se cerraba a las 48 h sin aviso en la app;
+   ahora son 7 días y, si la persona ya carga en Norte, no se cierra. */
+// norteEv lo usaban pend_ver y presu_propuesta pero nunca se había definido: esos eventos no salían.
+if (!window.norteEv) window.norteEv = function (ev, accion, valor) {
+  try { if (typeof window.track === 'function') window.track(ev, valor === undefined ? { accion: accion } : { accion: accion, valor: valor }); } catch (e) {}
+};
+var _verifMsg = '';
+function verifPintar() {
+  var av = document.getElementById('verifAviso');
+  if (!av) return;
+  var v = window._guiaDatos && window._guiaDatos.verificacion;
+  var u = (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) || null;
+  if (!v || !v.pendiente || (u && u.emailVerified)) { av.style.display = 'none'; av.innerHTML = ''; return; }
+  var d = Number(v.diasRestantes);
+  var tit = (!v.usa && d > 0)
+    ? 'Te ' + (d === 1 ? 'queda 1 día' : 'quedan ' + d + ' días') + ' para confirmar tu mail'
+    : 'Te falta confirmar tu mail';
+  var sub = _verifMsg || ('Te mandamos un mail a <b>' + esc(v.email || 'tu casilla') + '</b>. Si no lo ves, mirá en Promociones o en Spam.'
+    + (!v.usa ? ' Si no lo confirmás y todavía no empezaste a usar Norte, el lugar vuelve al pozo.' : ''));
+  av.innerHTML = '<div class="guia-aviso-ico" aria-hidden="true">✉️</div>'
+    + '<div class="guia-aviso-txt"><div class="guia-aviso-eti">Confirmá tu mail</div>'
+    + '<div class="guia-aviso-tit">' + esc(tit) + '</div>'
+    + '<div class="guia-aviso-sub" id="verifSub">' + sub + '</div></div>'
+    + '<div class="verif-acc"><button class="guia-aviso-btn" id="verifBtn" onclick="verifReenviar()">Reenviar el mail</button>'
+    + '<button class="verif-ya" onclick="verifYaConfirme()">Ya lo confirmé</button></div>';
+  if (av.style.display === 'none') { try { if (window.norteEv) window.norteEv('verif_aviso', 'ver'); } catch (e) {} }
+  av.style.display = 'flex';
+}
+async function verifReenviar() {
+  var b = document.getElementById('verifBtn'); if (b) { b.disabled = true; b.textContent = 'Mandando…'; }
+  try { if (window.norteEv) window.norteEv('verif_aviso', 'reenviar'); } catch (e) {}
+  try {
+    var idToken = await firebase.auth().currentUser.getIdToken();
+    var r = await fetch('https://us-central1-norte-finanzas.cloudfunctions.net/reenviarVerificacion',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: idToken }) });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (j.yaConfirmado) { await verifYaConfirme(); return; }
+    _verifMsg = r.ok ? ('Listo, te lo mandamos de nuevo a <b>' + esc(j.email || '') + '</b>. Fijate también en Promociones o en Spam.')
+                     : esc(j.error || 'No pudimos mandarlo. Probá de nuevo en un rato.');
+  } catch (e) { _verifMsg = 'No pudimos mandarlo. Revisá la conexión y probá de nuevo.'; }
+  verifPintar();
+}
+async function verifYaConfirme() {
+  try { if (window.norteEv) window.norteEv('verif_aviso', 'ya'); } catch (e) {}
+  try {
+    var u = firebase.auth().currentUser; await u.reload(); u = firebase.auth().currentUser;
+    if (u && u.emailVerified) {
+      if (window._guiaDatos) window._guiaDatos.verificacion = null;
+      try { await u.getIdToken(true); } catch (e) {}
+      _verifMsg = ''; verifPintar(); return;
+    }
+    _verifMsg = 'Todavía figura sin confirmar. Abrí el mail de Norte y tocá el botón «Confirmar»; si no lo encontrás, reenvialo.';
+  } catch (e) { _verifMsg = 'No pudimos revisarlo. Probá de nuevo en un rato.'; }
+  verifPintar();
+}
 function guiaActualizar() {
+  try { verifPintar(); } catch (e) {}
   var e = guiaEstado(window._guiaDatos);
   var nav = document.getElementById('navGuia'), bdg = document.getElementById('guiaNavBadge'), av = document.getElementById('guiaAviso');
   if (nav) nav.style.display = e ? '' : 'none';
