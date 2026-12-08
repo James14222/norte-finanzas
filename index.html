@@ -2117,6 +2117,12 @@ html[data-tema="noche"] .qp-modo.qp-modo-texto { color:#8fb2ff; }
 .admin-table th { text-align:left;padding:6px 10px;border-bottom:2px solid var(--border);font-weight:600;white-space:nowrap; }
 .admin-table td { padding:5px 10px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap; }
 .admin-table tr:last-child td { border-bottom:none; }
+/* Cuentas registradas (v005.85.000): tocar una cabecera ordena por esa columna */
+.sa-th-ord { cursor:pointer; user-select:none; }
+.sa-th-ord::after { content:'⇅'; display:inline-block; margin-left:5px; font-weight:400; opacity:.35; transition:opacity .15s; }
+.sa-th-ord:hover::after { opacity:.75; }
+.sa-th-ord.ord-asc::after { content:'▲'; opacity:1; color:var(--t-primary); font-size:.75em; }
+.sa-th-ord.ord-desc::after { content:'▼'; opacity:1; color:var(--t-primary); font-size:.75em; }
 .admin-table tr:hover td { background:#fafbfc; }
 .admin-table td.td-wrap { white-space:normal; }
 .bank-info-box { max-width:1000px; }
@@ -21612,7 +21618,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.84.000';
+const APP_VERSION = 'v005.85.000';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -28365,6 +28371,87 @@ function subtituloRumbo() {
     return true;
   }
 
+  // ── Ordenar Cuentas registradas (v005.85.000) ─────────────────────────────
+  // Tocar una cabecera ordena por esa columna; otro toque invierte; un tercero
+  // vuelve al orden de siempre. Lo vacío (sin ciudad, sin uso, nunca entró)
+  // queda siempre abajo, se ordene para donde se ordene. El orden elegido se
+  // recuerda en este aparato.
+  var _saFilas = [];
+  var _saOrden = null;
+  try { _saOrden = JSON.parse(localStorage.getItem('norte_sa_orden') || 'null'); } catch (e) { _saOrden = null; }
+  var SA_COLS = ['nombre', 'email', 'hogar', 'ciudad', 'uso', 'puntos', 'plan', 'estado', 'actividad'];
+  // Las columnas de cantidades y fechas arrancan de mayor a menor (lo más
+  // usado, lo más reciente primero); las de texto, de la A a la Z.
+  var SA_DESC_PRIMERO = { uso: 1, puntos: 1, plan: 1, actividad: 1 };
+  var SA_THEAD = '<thead><tr><th>Nombre</th><th>Email</th><th>Hogar</th><th title="Lo que contestó en el formulario, antes de pagar. Las cuentas anteriores a septiembre de 2026 no lo tienen.">Ciudad y objetivos</th><th title="El nivel de progreso del hogar: dice cuánto usan Norte de verdad, no sólo si entraron. Se calcula en el aparato de cada uno y sólo viaja el resultado — nunca sus movimientos.">Uso</th><th title="Puntos Norte de ESTA persona. A diferencia del uso, que es del hogar, cada integrante tiene su propio saldo. Tocá para ver el detalle.">Puntos Norte</th><th>Plan</th><th>Estado</th><th title="Cuándo entró ESTA persona: la más reciente entre abrir la app y loguearse. No incluye la carga de datos, que es del hogar y la comparten todos los integrantes — esa va en la segunda línea. Pasá el mouse por cada fila para ver las señales una por una.">Última actividad</th><th></th></tr></thead>';
+
+  function saClaves(u) {
+    var hogar = (u.hogares && u.hogares[0]) ? u.hogares[0] : null;
+    var txt = function (v) { v = String(v || '').trim(); return v || null; };
+    var pr = hogar ? (_saProgreso || {})[hogar.id] : null;
+    var pts = null;
+    if (!_saPuntosFalla && hogar) {
+      var r = saPuntosDe(u, hogar);
+      if (r) pts = r.p ? (Number(r.p.saldo) || 0) : 0;
+    }
+    var act = senalPersonal(u);
+    var tAct = act ? Date.parse(act) : NaN;
+    return {
+      nombre: txt(u.nombre),
+      email: txt(u.email),
+      hogar: hogar ? txt(hogar.nombre) : null,
+      ciudad: txt(u.ciudad),
+      uso: pr ? (Number(pr.ptsTotal) || 0) + (Number(pr.hitosOk) || 0) / 1000 : null,
+      puntos: pts,
+      plan: hogar ? ({ FOCO: 1, PRO: 2, TOP: 3 }[u.plan] || null) : null,
+      estado: u.activo ? 1 : 0,
+      actividad: isNaN(tAct) ? null : tAct
+    };
+  }
+
+  function saPintarTabla() {
+    var body = document.getElementById('saBody');
+    if (!body) return;
+    var filas = _saFilas.slice();
+    var o = _saOrden;
+    if (o && o.col && SA_COLS.indexOf(o.col) >= 0) {
+      var dir = o.dir === -1 ? -1 : 1;
+      filas.sort(function (a, b) {
+        var x = a.k[o.col], y = b.k[o.col];
+        var nx = (x === null || x === undefined), ny = (y === null || y === undefined);
+        if (nx && ny) return a.i - b.i;
+        if (nx) return 1;
+        if (ny) return -1;
+        var r = (typeof x === 'number' && typeof y === 'number')
+          ? x - y
+          : String(x).localeCompare(String(y), 'es', { sensitivity: 'base', numeric: true });
+        return r ? r * dir : a.i - b.i;
+      });
+    }
+    body.innerHTML =
+      '<div style="overflow-x:auto"><table class="admin-table" style="width:100%">' +
+        SA_THEAD +
+        '<tbody>' + filas.map(function (f) { return f.html; }).join('') + '</tbody>' +
+      '</table></div>';
+    var ths = body.querySelectorAll('thead th');
+    SA_COLS.forEach(function (col, i) {
+      var th = ths[i];
+      if (!th) return;
+      th.classList.add('sa-th-ord');
+      if (o && o.col === col) th.classList.add(o.dir === -1 ? 'ord-desc' : 'ord-asc');
+      th.onclick = function () { saOrdenar(col); };
+    });
+  }
+
+  window.saOrdenar = function (col) {
+    var primero = SA_DESC_PRIMERO[col] ? -1 : 1;
+    if (!_saOrden || _saOrden.col !== col) _saOrden = { col: col, dir: primero };
+    else if (_saOrden.dir === primero) _saOrden = { col: col, dir: -primero };
+    else _saOrden = null;
+    try { localStorage.setItem('norte_sa_orden', JSON.stringify(_saOrden)); } catch (e) {}
+    saPintarTabla();
+  };
+
   window.saRender = async function () {
     if (!esSuper()) return;
     if (!saAsegurarContenedor()) return;
@@ -28443,7 +28530,7 @@ function subtituloRumbo() {
         return l1 + l2;
       }
 
-      var filas = us.map(function (u) {
+      var filasHtml = us.map(function (u) {
         var hogar = (u.hogares && u.hogares[0]) ? u.hogares[0] : null;
         var esCompartido = !!(hogar && cuentasPorHogar[hogar.id] > 1);
         var chip = hogar
@@ -28540,13 +28627,9 @@ function subtituloRumbo() {
           '<td style="cursor:help" title="' + esc(detalleActividad(u)) + '">' + celdaActividad(u, esCompartido) + '</td>' +
           '<td style="white-space:nowrap">' + acciones + '</td>' +
         '</tr>';
-      }).join('');
-
-      body.innerHTML =
-        '<div style="overflow-x:auto"><table class="admin-table" style="width:100%">' +
-          '<thead><tr><th>Nombre</th><th>Email</th><th>Hogar</th><th title="Lo que contestó en el formulario, antes de pagar. Las cuentas anteriores a septiembre de 2026 no lo tienen.">Ciudad y objetivos</th><th title="El nivel de progreso del hogar: dice cuánto usan Norte de verdad, no sólo si entraron. Se calcula en el aparato de cada uno y sólo viaja el resultado — nunca sus movimientos.">Uso</th><th title="Puntos Norte de ESTA persona. A diferencia del uso, que es del hogar, cada integrante tiene su propio saldo. Tocá para ver el detalle.">Puntos Norte</th><th>Plan</th><th>Estado</th><th title="Cuándo entró ESTA persona: la más reciente entre abrir la app y loguearse. No incluye la carga de datos, que es del hogar y la comparten todos los integrantes — esa va en la segunda línea. Pasá el mouse por cada fila para ver las señales una por una.">Última actividad</th><th></th></tr></thead>' +
-          '<tbody>' + filas + '</tbody>' +
-        '</table></div>';
+      });
+      _saFilas = us.map(function (u, i) { return { html: filasHtml[i], k: saClaves(u), i: i }; });
+      saPintarTabla();
       saPintarExtras();
     } catch (e) {
       body.innerHTML = '<div style="font-size:13px;color:var(--ti-ef4444);padding:12px 0">No pudimos cargar los usuarios: ' + esc(e.message) + '</div>';
