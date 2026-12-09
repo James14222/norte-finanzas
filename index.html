@@ -586,6 +586,15 @@ html[data-tema="noche"] .md-chip.ok{color:#bbf7d0;background:#14532d}
 .dst-pct { font-weight: 800; color:var(--t-primary); font-size: 12.5px; white-space: nowrap; }
 .dst-pct.ok { color:var(--tc-16a34a); }
 .dst-atraso { color: #b45309; font-weight: 600; }
+/* Reserva en dólares (v005.86.000) */
+.dst-usd { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.rs-mon { font-size: 10px; font-weight: 800; letter-spacing: .04em; margin-left: 7px; padding: 2px 6px;
+  border-radius: 5px; background: rgba(22,163,74,.13); color: var(--tc-16a34a); vertical-align: 2px; }
+.ap-usd { display: flex; gap: 6px; align-items: flex-end; justify-content: flex-end; }
+.ap-usd .ap-inp { width: 96px; }
+.ap-l { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; font-weight: 700;
+  letter-spacing: .03em; color: var(--muted); text-align: right; }
+.ap-pz { font-size: 11.5px; color: var(--muted); text-align: right; margin-top: 3px; }
 
 .rs-cab { display: flex; gap: 20px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 16px;
   background: var(--bg); border-radius: 11px; }
@@ -6055,7 +6064,15 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
       <input type="text" id="rsDstNombre" maxlength="60" placeholder="Ej: Vacaciones enero 2027">
     </div>
     <div class="nva-campo">
-      <label>Cuánto necesitás</label>
+      <label>En qué moneda lo juntás</label>
+      <select id="rsDstMoneda" onchange="rsDstMonedaCambio()">
+        <option value="ARS">Pesos</option>
+        <option value="USD">Dólares (USD)</option>
+      </select>
+      <div id="rsDstMonedaNota" style="font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.45"></div>
+    </div>
+    <div class="nva-campo">
+      <label id="rsDstMetaLbl">Cuánto necesitás</label>
       <input class="money" id="rsDstMeta" type="text" inputmode="decimal" autocomplete="off" placeholder="800.000">
     </div>
     <div class="nva-campo">
@@ -6160,6 +6177,13 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
     <div class="nva-campo">
       <label>Cuánto sacaste</label>
       <input class="money" id="rsRetMonto" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+    </div>
+    <div class="nva-campo" id="rsRetTcCampo" style="display:none">
+      <label>¿Los vendiste? A cuánto cada dólar (opcional)</label>
+      <input class="money" id="rsRetTc" type="text" inputmode="decimal" autocomplete="off" placeholder="Dejalo vacío si los usaste en dólares">
+      <div style="font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.45">
+        Si los pasaste a pesos, esos pesos vuelven a la plata disponible de este mes.
+      </div>
     </div>
     <div class="nva-campo">
       <label>Para qué (opcional)</label>
@@ -9342,14 +9366,55 @@ function rsAcumulado(destinoId, r) {
   return Math.max(0, total);
 }
 
-// Lo apartado en un mes concreto, sumando todos los destinos. Los retiros
-// restan: si en el mismo mes apartaste y sacaste, lo que quedó es la resta.
+// ── Reserva en dólares (v005.86.000) ─────────────────────────────
+// Cada destino tiene UNA moneda: todo lo suyo —meta, lo que ya venías
+// juntando, aportes, retiros, acumulado— va en esa moneda. Lo que toca el mes
+// (plata disponible, «apartado en») va SIEMPRE en pesos: si te sobraron pesos y
+// compraste dólares para la reserva, del mes salieron pesos. Por eso cada aporte
+// a un destino en dólares guarda las tres cosas: los dólares (monto), a cuánto
+// los compraste (tc) y los pesos que salieron (pesos). No se recalcula nunca con
+// la cotización de hoy: la reserva vale lo que la persona dice que pagó.
+function rsEsUSD(d) { return !!d && d.moneda === 'USD'; }
+function rsFmtUSD(v) {
+  return 'USD ' + (Number(v) || 0).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+function rsFmt(d, v) { return rsEsUSD(d) ? rsFmtUSD(v) : fmtPz(v); }
+// Los pesos que un movimiento movió en su mes. En un destino en pesos es el
+// monto. En uno en dólares, los pesos con que se compraron (aporte) o los que
+// volvieron al venderlos (retiro); un retiro sin venta, o un pase entre
+// destinos, no mueve pesos.
+function rsPesosDeMov(m, r) {
+  const d = r.destinos[m.destinoId];
+  if (!rsEsUSD(d)) return Number(m.monto) || 0;
+  return Number(m.pesos) || 0;
+}
+// Lo que costaron los dólares de un destino: los pesos netos que puso la
+// persona (compras menos ventas) y el promedio por dólar de lo que compró.
+function rsCostoUSD(id, r) {
+  r = r || getReserva();
+  let usd = 0, pz = 0, netos = 0;
+  Object.values(r.movimientos).forEach(m => {
+    if (!m || m.destinoId !== id) return;
+    const p = Number(m.pesos) || 0;
+    if (m.tipo === 'retiro') { netos -= p; return; }
+    if (p > 0) { usd += Number(m.monto) || 0; pz += p; }
+    netos += p;
+  });
+  return { netos: Math.max(0, netos), promedio: usd > 0 ? pz / usd : 0 };
+}
+function rsTieneMovs(id, r) {
+  return Object.values((r || getReserva()).movimientos).some(m => m && m.destinoId === id);
+}
+
+// Lo apartado en un mes concreto, sumando todos los destinos, EN PESOS: es lo
+// que salió de la plata del mes. Los retiros restan: si en el mismo mes
+// apartaste y sacaste, lo que quedó es la resta.
 function rsApartadoEnMes(mes, r) {
   r = r || getReserva();
   let total = 0;
   Object.values(r.movimientos).forEach(m => {
     if (!m || m.mes !== mes) return;
-    const monto = Number(m.monto) || 0;
+    const monto = rsPesosDeMov(m, r);
     total += (m.tipo === 'retiro' ? -monto : monto);
   });
   return total;
@@ -9408,8 +9473,21 @@ function rsHistoria(r) {
 }
 
 // Total apartado hoy: activos y pausados. La plata en pausa sigue siendo plata.
+// Sólo los destinos en pesos: los de dólares van aparte (rsTotalUSD) y no se
+// suman a una cotización que la persona no eligió.
 function rsTotalAcumulado(r) {
-  return rsDestinosVivos(r).reduce((s, d) => s + d.acumulado, 0);
+  return rsDestinosVivos(r).filter(d => !rsEsUSD(d)).reduce((s, d) => s + d.acumulado, 0);
+}
+function rsTotalUSD(r) {
+  return rsDestinosVivos(r).filter(d => rsEsUSD(d)).reduce((s, d) => s + d.acumulado, 0);
+}
+// El total para mostrar: «$850.000 + USD 1.200», o una sola moneda si hay una sola.
+function rsTotalTxt(r) {
+  r = r || getReserva();
+  const pz = rsTotalAcumulado(r), usd = rsTotalUSD(r);
+  if (usd > 0 && pz > 0) return fmtPz(pz) + ' <span style="font-size:.7em;opacity:.75">+</span> ' + rsFmtUSD(usd);
+  if (usd > 0) return rsFmtUSD(usd);
+  return fmtPz(pz);
 }
 
 // Cuánto habría que poner por mes para llegar a la fecha. Devuelve null si no
@@ -9451,18 +9529,21 @@ function rsContextoIA() {
   const L = [];
   L.push('RESERVA (plata apartada para objetivos concretos; apartar NO es un gasto,'
        + ' no descuenta del balance del mes y no aparece en las transacciones):');
-  L.push(`Total acumulado en la Reserva: ${pz(rsTotalAcumulado(r))}`);
-  L.push(`Apartado en ${rsMesActual()}: ${pz(rsApartadoEnMes(curKey(), r))}`);
+  const fz = (d, n) => rsEsUSD(d) ? 'USD ' + Math.round(Number(n) || 0).toLocaleString('es-AR') : pz(n);
+  const totUSD = rsTotalUSD(r);
+  L.push(`Total acumulado en la Reserva: ${pz(rsTotalAcumulado(r))}${totUSD > 0 ? ` en pesos + USD ${Math.round(totUSD).toLocaleString('es-AR')} en dólares (los dólares no se convierten: se llevan en dólares)` : ''}`);
+  L.push(`Apartado en ${rsMesActual()} (pesos que salieron del mes, incluidos los que se usaron para comprar dólares): ${pz(rsApartadoEnMes(curKey(), r))}`);
   activos.forEach(d => {
-    let l = `  - ${d.nombre}: lleva ${pz(d.acumulado)} de ${pz(d.meta)} (${d.pct}%)`;
+    let l = `  - ${d.nombre}${rsEsUSD(d) ? ' (en dólares)' : ''}: lleva ${fz(d, d.acumulado)} de ${fz(d, d.meta)} (${d.pct}%)`;
     if (d.cumplido) l += ' — completo, ya puede usarlo';
-    else if (d.ritmo && d.ritmo.vencido) l += `, faltan ${pz(d.falta)} y la fecha meta (${fch(d.fechaMeta)}) ya pasó`;
-    else if (d.ritmo) l += `, faltan ${pz(d.falta)}; quedan ${d.ritmo.meses} meses hasta ${fch(d.fechaMeta)}, ${pz(d.ritmo.porMes)} por mes para llegar`;
-    else l += `, faltan ${pz(d.falta)}, sin fecha meta definida`;
+    else if (d.ritmo && d.ritmo.vencido) l += `, faltan ${fz(d, d.falta)} y la fecha meta (${fch(d.fechaMeta)}) ya pasó`;
+    else if (d.ritmo) l += `, faltan ${fz(d, d.falta)}; quedan ${d.ritmo.meses} meses hasta ${fch(d.fechaMeta)}, ${fz(d, d.ritmo.porMes)} por mes para llegar`;
+    else l += `, faltan ${fz(d, d.falta)}, sin fecha meta definida`;
+    if (rsEsUSD(d)) { const c = rsCostoUSD(d.id, r); if (c.promedio > 0) l += ` (los compró a ${pz(c.promedio)} por dólar en promedio)`; }
     L.push(l);
   });
   pausados.forEach(d => L.push(
-    `  - ${d.nombre}: EN PAUSA, lleva ${pz(d.acumulado)} de ${pz(d.meta)} (${d.pct}%).`
+    `  - ${d.nombre}${rsEsUSD(d) ? ' (en dólares)' : ''}: EN PAUSA, lleva ${fz(d, d.acumulado)} de ${fz(d, d.meta)} (${d.pct}%).`
     + ' La plata sigue contada pero no se le pide ritmo hasta que lo retomen.'));
   const usados = historia.filter(d => d.estado === 'usado');
   const dejados = historia.filter(d => d.estado === 'abandonado');
@@ -9496,15 +9577,16 @@ function rsBarra(pct, cumplido) {
 
 // El renglón de abajo de cada destino: es donde la fecha meta paga.
 function rsPie(d) {
+  const f = v => rsFmt(d, v);
   if (d.estado === 'pausado')
-    return `En pausa · llevás ${fmtPz(d.acumulado)}`
-      + (d.cumplido ? ' · ya estaba completo' : ` · te faltaban ${fmtPz(d.falta)}`);
+    return `En pausa · llevás ${f(d.acumulado)}`
+      + (d.cumplido ? ' · ya estaba completo' : ` · te faltaban ${f(d.falta)}`);
   if (d.cumplido) return 'Llegaste. Ya podés usarlo.';
-  if (!d.ritmo)   return `Faltan ${fmtPz(d.falta)} · sin fecha definida`;
+  if (!d.ritmo)   return `Faltan ${f(d.falta)} · sin fecha definida`;
   if (d.ritmo.vencido)
-    return `<span class="dst-atraso">Faltan ${fmtPz(d.falta)} y la fecha ya pasó</span>`;
-  return `Faltan ${fmtPz(d.falta)} · ${d.ritmo.meses} mes${d.ritmo.meses === 1 ? '' : 'es'}`
-       + ` · ${fmtPz(d.ritmo.porMes)} por mes`;
+    return `<span class="dst-atraso">Faltan ${f(d.falta)} y la fecha ya pasó</span>`;
+  return `Faltan ${f(d.falta)} · ${d.ritmo.meses} mes${d.ritmo.meses === 1 ? '' : 'es'}`
+       + ` · ${f(d.ritmo.porMes)} por mes`;
 }
 
 function rsFila(d, conAcciones) {
@@ -9513,9 +9595,10 @@ function rsFila(d, conAcciones) {
              : d.cumplido ? '<span class="rs-chip cumplido">Completo</span>' : '';
   return '<div class="dst">'
     + '<div class="dst-top">'
-    +   `<span class="dst-nom">${esc(d.nombre)}${chip}</span>`
-    +   `<span class="dst-num"><b>${fmtPz(d.acumulado)}</b> de ${fmtPz(d.meta)}</span>`
+    +   `<span class="dst-nom">${esc(d.nombre)}${rsEsUSD(d) ? '<span class="rs-mon">USD</span>' : ''}${chip}</span>`
+    +   `<span class="dst-num"><b>${rsFmt(d, d.acumulado)}</b> de ${rsFmt(d, d.meta)}</span>`
     + '</div>'
+    + rsLineaUSD(d)
     + rsBarra(d.pct, d.cumplido)
     + `<div class="dst-pie"><span>${rsPie(d)}</span>`
     +   `<span class="dst-pct${d.cumplido ? ' ok' : ''}">${d.pct} %</span></div>`
@@ -9530,6 +9613,17 @@ function rsFila(d, conAcciones) {
     + '</div>';
 }
 
+// Lo que costaron los dólares de un destino en dólares: lo que la persona
+// pagó, no lo que valdrían hoy.
+function rsLineaUSD(d) {
+  if (!rsEsUSD(d)) return '';
+  const c = rsCostoUSD(d.id);
+  if (!(c.promedio > 0)) return '';
+  const previos = Number(d.saldoInicial) || 0;
+  return `<div class="dst-usd">Pusiste ${fmtPz(c.netos)} · comprados a ${fmtPz(Math.round(c.promedio * 100) / 100)} por dólar en promedio`
+    + (previos > 0 ? ` · ${rsFmtUSD(previos)} ya los tenías` : '') + '</div>';
+}
+
 // El aviso del 90 y del 100 por ciento. Uno solo, el más urgente: tres
 // franjas apiladas dejan de ser un aviso y pasan a ser decoración.
 function rsAviso(activos) {
@@ -9539,11 +9633,11 @@ function rsAviso(activos) {
     + 'para que la Reserva vuelva a decir la verdad.</span></div>';
   const atrasado = activos.find(d => d.ritmo && d.ritmo.vencido);
   if (atrasado) return '<div class="rs-aviso tarde"><span>⚑</span><span>'
-    + `La fecha de <b>${esc(atrasado.nombre)}</b> ya pasó y te faltan ${fmtPz(atrasado.falta)}. `
+    + `La fecha de <b>${esc(atrasado.nombre)}</b> ya pasó y te faltan ${rsFmt(atrasado, atrasado.falta)}. `
     + 'Podés correr la fecha o bajar la meta.</span></div>';
   const cerca = activos.find(d => d.pct >= 90 && !d.cumplido);
   if (cerca) return '<div class="rs-aviso"><span>⚑</span><span>'
-    + `<b>Estás a un paso.</b> Te faltan ${fmtPz(cerca.falta)} para ${esc(cerca.nombre)}.</span></div>`;
+    + `<b>Estás a un paso.</b> Te faltan ${rsFmt(cerca, cerca.falta)} para ${esc(cerca.nombre)}.</span></div>`;
   return '';
 }
 
@@ -9748,7 +9842,7 @@ function rsPintarDash() {
     +   `<div><div class="l">Apartado en ${rsMesActual()}</div>`
     +     `<div class="v">${mes ? fmtPz(mes) : '—'}</div></div>`
     +   `<div><div class="l">Total acumulado</div>`
-    +     `<div class="v ac">${fmtPz(rsTotalAcumulado())}</div></div>`
+    +     `<div class="v ac">${rsTotalTxt()}</div></div>`
     + '</div>'
     + activos.slice(0, 3).map(d => rsFila(d, false)).join('')
     + (pausados.length
@@ -9789,7 +9883,7 @@ function renderReserva() {
     +     `<div><div class="l">Apartado en ${rsMesActual()}</div>`
     +       `<div class="v">${mes ? fmtPz(mes) : '—'}</div></div>`
     +     `<div><div class="l">Total acumulado</div>`
-    +       `<div class="v ac">${fmtPz(rsTotalAcumulado(r))}</div></div>`
+    +       `<div class="v ac">${rsTotalTxt(r)}</div></div>`
     +     `<div><div class="l">Destinos activos</div><div class="v">${activos.length}</div></div>`
     +     (pausados.length
             ? `<div><div class="l">En pausa</div><div class="v">${pausados.length}</div></div>` : '')
@@ -9821,7 +9915,7 @@ function renderReserva() {
               return '<div class="dst"><div class="dst-top">'
                 + `<span class="dst-nom">${esc(d.nombre)}`
                 +   `<span class="rs-chip ${dejado ? 'dejado' : 'usado'}">${dejado ? 'Dejado' : 'Usado'}</span></span>`
-                + `<span class="dst-num">${dejado ? `llegó a ${fmtPz(d.cerradoCon != null ? d.cerradoCon : d.acumulado)} de ` : ''}${fmtPz(d.meta)}</span>`
+                + `<span class="dst-num">${dejado ? `llegó a ${rsFmt(d, d.cerradoCon != null ? d.cerradoCon : d.acumulado)} de ` : ''}${rsFmt(d, d.meta)}</span>`
                 + '</div></div>';
             }).join('')
           + '</div>'
@@ -9853,12 +9947,28 @@ function rsAbrirDestino(id) {
   numSet('rsDstMeta', d.meta);
   document.getElementById('rsDstFecha').value  = d.fechaMeta || '';
   numSet('rsDstSaldo', d.saldoInicial);
+  // La moneda se elige al crear. Con movimientos ya no se cambia: pasar de
+  // pesos a dólares dejaría todos los aportes anteriores en la unidad equivocada.
+  const selMon = document.getElementById('rsDstMoneda');
+  selMon.value = rsEsUSD(d) ? 'USD' : 'ARS';
+  selMon.disabled = !!(rsEditandoId && rsTieneMovs(rsEditandoId, r));
+  rsDstMonedaCambio();
   document.getElementById('rsDstError').style.display = 'none';
   document.getElementById('rsDstBorrar').style.display = rsEditandoId ? '' : 'none';
   document.getElementById('rsDstDejar').style.display =
     (rsEditandoId && !RS_FUERA.has(d.estado)) ? '' : 'none';
   document.getElementById('rsDstOverlay').classList.add('show');
   setTimeout(() => document.getElementById('rsDstNombre').focus(), 80);
+}
+function rsDstMonedaCambio() {
+  const sel = document.getElementById('rsDstMoneda');
+  const usd = sel.value === 'USD';
+  document.getElementById('rsDstMetaLbl').textContent = usd ? 'Cuántos dólares necesitás' : 'Cuánto necesitás';
+  document.getElementById('rsDstMeta').placeholder = usd ? '3.000' : '800.000';
+  document.getElementById('rsDstMonedaNota').textContent = sel.disabled
+    ? 'Este destino ya tiene movimientos: la moneda no se puede cambiar.'
+    : (usd ? 'La meta y lo que juntes van en dólares. Cada vez que apartes, ponés cuántos dólares compraste y a cuánto: así Norte descuenta del mes los pesos reales que usaste.'
+           : '');
 }
 function rsCerrarDestino() {
   rsEditandoId = null;
@@ -9871,6 +9981,7 @@ function rsGuardarDestino() {
   const meta   = numVal('rsDstMeta');
   const fecha  = document.getElementById('rsDstFecha').value || null;
   const saldo  = numVal('rsDstSaldo');
+  const moneda = document.getElementById('rsDstMoneda').value === 'USD' ? 'USD' : 'ARS';
   const fallar = m => { err.textContent = m; err.style.display = 'block'; };
 
   if (!nombre) return fallar('Poné un nombre — algo que reconozcas de un vistazo.');
@@ -9884,13 +9995,14 @@ function rsGuardarDestino() {
     // acto. Se avisa antes de guardar: es un cambio de estado, no un ajuste.
     const acum = rsAcumulado(rsEditandoId, r);
     if (meta < acum && !confirm(
-        `Ya llevás ${fmtPz(acum)} en «${d.nombre}» y la meta nueva es ${fmtPz(meta)}.\n\n`
+        `Ya llevás ${rsFmt(d, acum)} en «${d.nombre}» y la meta nueva es ${rsFmt(d, meta)}.\n\n`
         + 'El destino va a quedar completo en el acto. ¿Lo guardo igual?')) return;
     Object.assign(d, { nombre, meta, fechaMeta: fecha, saldoInicial: saldo });
+    if (!rsTieneMovs(rsEditandoId, r)) d.moneda = moneda;
   } else {
     const id = rsNuevoId('d');
     r.destinos[id] = {
-      id, nombre, meta, moneda: 'ARS', fechaMeta: fecha, saldoInicial: saldo,
+      id, nombre, meta, moneda, fechaMeta: fecha, saldoInicial: saldo,
       creado: new Date().toISOString(), estado: 'activo', cerrado: null
     };
     try { pnMarcarAutor('rsdes:' + id); } catch (e) {}
@@ -9983,14 +10095,14 @@ function rsAbrirDejar(id) {
   if (!d) return;
   rsDejId = id;
   const acum = rsAcumulado(id, r);
-  const otros = rsDestinosVivos(r).filter(x => x.id !== id);
+  const otros = rsDestinosVivos(r).filter(x => x.id !== id && rsEsUSD(x) === rsEsUSD(d));
   document.getElementById('rsDejTexto').innerHTML =
     `<b>${esc(d.nombre)}</b> sale de tu Reserva y pasa a tu historia. No se borra: vas a poder `
     + 'ver que existió, hasta dónde llegó y cuándo lo dejaste.';
   const conPlata = acum > 0;
   document.getElementById('rsDejPlata').style.display = conPlata ? '' : 'none';
   if (conPlata) {
-    document.getElementById('rsDejMonto').textContent = fmtPz(acum);
+    document.getElementById('rsDejMonto').textContent = rsFmt(d, acum);
     document.getElementById('rsDejDestino').innerHTML =
       '<option value="">La saqué — ya no está en la Reserva</option>'
       + otros.map(x => `<option value="${x.id}">Pasarla a «${esc(x.nombre)}»</option>`).join('');
@@ -10065,17 +10177,36 @@ function rsAbrirApartar() {
   document.getElementById('rsApFilas').innerHTML = activos.map(d => {
     // Lo ya apartado en ESTE mes para ESTE destino: editar el mes es volver a
     // abrir la misma pantalla, así que el campo arranca con lo que ya hay.
-    const yaEste = Object.values(r.movimientos)
-      .filter(m => m && m.destinoId === d.id && m.mes === mes)
+    const delMes = Object.values(r.movimientos)
+      .filter(m => m && m.destinoId === d.id && m.mes === mes);
+    const yaEste = delMes
       .reduce((s, m) => s + (m.tipo === 'retiro' ? -1 : 1) * (Number(m.monto) || 0), 0);
     // El ritmo se MUESTRA, no se completa. Ver el comentario del encabezado.
     const sug = (d.ritmo && d.ritmo.porMes > 0 && !yaEste)
-      ? ` · <span class="ap-sug">sugerido ${fmtPz(d.ritmo.porMes)}</span>` : '';
-    return '<div class="ap-fila">'
-      + `<div><div class="ap-nom">${esc(d.nombre)}</div>`
-      +   `<div class="ap-sub">Llevás ${fmtPz(d.acumulado)} de ${fmtPz(d.meta)}${sug}</div></div>`
-      + `<input class="ap-inp rs-ap-monto money" type="text" inputmode="decimal" autocomplete="off" `
-      +   `data-id="${d.id}" value="${numAttr(yaEste)}" placeholder="0" oninput="rsApRecalcular()">`
+      ? ` · <span class="ap-sug">sugerido ${rsFmt(d, d.ritmo.porMes)}</span>` : '';
+    const izq = `<div><div class="ap-nom">${esc(d.nombre)}${rsEsUSD(d) ? '<span class="rs-mon">USD</span>' : ''}</div>`
+      +   `<div class="ap-sub">Llevás ${rsFmt(d, d.acumulado)} de ${rsFmt(d, d.meta)}${sug}</div></div>`;
+    if (!rsEsUSD(d)) {
+      return '<div class="ap-fila">' + izq
+        + `<input class="ap-inp rs-ap-monto money" type="text" inputmode="decimal" autocomplete="off" `
+        +   `data-id="${d.id}" value="${numAttr(yaEste)}" placeholder="0" oninput="rsApRecalcular()">`
+        + '</div>';
+    }
+    // En dólares: cuántos compró y a cuánto. El tipo de cambio arranca con el
+    // oficial del día que ya tiene Norte, para que la persona lo cambie por el
+    // que pagó de verdad (MEP, banco, cripto…).
+    const ap = delMes.filter(m => m.tipo === 'aporte' && Number(m.tc) > 0)[0];
+    const tc = ap ? Number(ap.tc) : (fxRate() || 0);
+    return '<div class="ap-fila">' + izq
+      + '<div><div class="ap-usd">'
+      +   '<label class="ap-l">USD que compraste'
+      +   `<input class="ap-inp rs-ap-monto money" type="text" inputmode="decimal" autocomplete="off" `
+      +     `data-id="${d.id}" data-usd="1" value="${numAttr(yaEste)}" placeholder="0" oninput="rsApRecalcular()"></label>`
+      +   '<label class="ap-l">A cuánto c/u'
+      +   `<input class="ap-inp rs-ap-tc money" type="text" inputmode="decimal" autocomplete="off" `
+      +     `data-id="${d.id}" value="${numAttr(tc ? Math.round(tc * 100) / 100 : '')}" placeholder="$" oninput="rsApRecalcular()"></label>`
+      + '</div>'
+      + `<div class="ap-pz" id="rsApPz_${d.id}">${ap ? '' : (fxRate() ? 'sugerido: oficial BNA del día · cambialo por el que pagaste' : '')}</div></div>`
       + '</div>';
   }).join('');
 
@@ -10110,9 +10241,26 @@ function rsBalanceDelMes() {
   return ingP - gasP;
 }
 
+// Los pesos de una fila del modal: en pesos, el monto; en dólares, USD × cambio.
+function rsApPesosFila(inp) {
+  const v = numVal(inp);
+  if (inp.getAttribute('data-usd') !== '1') return v;
+  const tcInp = document.querySelector(`.rs-ap-tc[data-id="${inp.getAttribute('data-id')}"]`);
+  return Math.round(v * (tcInp ? numVal(tcInp) : 0));
+}
 function rsApRecalcular() {
-  let total = 0;
-  document.querySelectorAll('.rs-ap-monto').forEach(i => { total += numVal(i); });
+  let total = 0, faltaTc = false;
+  document.querySelectorAll('.rs-ap-monto').forEach(i => {
+    total += rsApPesosFila(i);
+    if (i.getAttribute('data-usd') === '1') {
+      const id = i.getAttribute('data-id');
+      const tcInp = document.querySelector(`.rs-ap-tc[data-id="${id}"]`);
+      const pzEl = document.getElementById('rsApPz_' + id);
+      const usd = numVal(i), tc = tcInp ? numVal(tcInp) : 0;
+      if (usd > 0 && tc <= 0) faltaTc = true;
+      if (pzEl && usd > 0 && tc > 0) pzEl.textContent = `= ${fmtPz(Math.round(usd * tc))} que salen de este mes`;
+    }
+  });
   const bal = rsBalanceDelMes();
   document.getElementById('rsApTotal').textContent = fmtPz(total);
   document.getElementById('rsApQueda').textContent = fmtPz(bal - total);
@@ -10121,7 +10269,10 @@ function rsApRecalcular() {
   // plata que ya tenías de antes de usar Norte. Si la app obliga a inventar un
   // ingreso para dejarte aportar, el usuario ensucia sus propios datos y todos
   // los reportes mienten un poco. El aviso dice lo que hay que decir.
-  if (total > bal) {
+  if (faltaTc) {
+    al.style.display = '';
+    al.innerHTML = 'Poné <b>a cuánto compraste los dólares</b>: con eso Norte sabe cuántos pesos salieron del mes.';
+  } else if (total > bal) {
     al.style.display = '';
     al.innerHTML = `Estás apartando <b>${fmtPz(total - bal)}</b> más de lo que te sobró este mes. `
       + 'Si esa plata vino de otro lado está bien; si es de este mes, conviene cargarla como '
@@ -10135,9 +10286,18 @@ function rsGuardarApartar() {
   const r = getReserva();
   const mes = curKey();
   let hubo = 0;
+  // En dólares, sin tipo de cambio no se guarda: el mes no sabría cuántos pesos salieron.
+  const sinTc = [...document.querySelectorAll('.rs-ap-monto[data-usd="1"]')].some(inp => {
+    const tcInp = document.querySelector(`.rs-ap-tc[data-id="${inp.getAttribute('data-id')}"]`);
+    return numVal(inp) > 0 && !(tcInp && numVal(tcInp) > 0);
+  });
+  if (sinTc) { rsApRecalcular(); return; }
   document.querySelectorAll('.rs-ap-monto').forEach(inp => {
     const id = inp.getAttribute('data-id');
     const monto = numVal(inp);
+    const enUSD = inp.getAttribute('data-usd') === '1';
+    const tcInp = enUSD ? document.querySelector(`.rs-ap-tc[data-id="${id}"]`) : null;
+    const tc = tcInp ? numVal(tcInp) : 0;
     // Volver a apartar el mismo mes REEMPLAZA lo anterior, no lo suma: la
     // pantalla dice «llevás X» y si sumara, confirmar dos veces duplicaría en
     // silencio lo que la persona creía estar corrigiendo.
@@ -10149,6 +10309,7 @@ function rsGuardarApartar() {
       const mid = rsNuevoId('m');
       r.movimientos[mid] = { id: mid, destinoId: id, mes, tipo: 'aporte', monto,
                              nota: '', ts: new Date().toISOString() };
+      if (enUSD) { r.movimientos[mid].tc = tc; r.movimientos[mid].pesos = Math.round(monto * tc); }
       try { pnMarcarAutor('rsap:' + mid); } catch (e) {}
       hubo++;
     }
@@ -10171,8 +10332,11 @@ function rsAbrirRetiro(id) {
   if (!d) return;
   rsRetiroId = id;
   document.getElementById('rsRetNombre').textContent = d.nombre;
-  document.getElementById('rsRetDisponible').textContent = fmtPz(rsAcumulado(id, r));
+  document.getElementById('rsRetDisponible').textContent = rsFmt(d, rsAcumulado(id, r));
   document.getElementById('rsRetMonto').value = '';
+  document.getElementById('rsRetTc').value = '';
+  document.getElementById('rsRetTcCampo').style.display = rsEsUSD(d) ? '' : 'none';
+  document.getElementById('rsRetMonto').placeholder = rsEsUSD(d) ? 'USD' : '0';
   document.getElementById('rsRetNota').value = '';
   document.getElementById('rsRetError').style.display = 'none';
   document.getElementById('rsRetOverlay').classList.add('show');
@@ -10188,13 +10352,17 @@ function rsGuardarRetiro() {
   const disp = rsAcumulado(rsRetiroId, r);
   if (monto <= 0) { err.textContent = '¿Cuánto sacaste?'; err.style.display = 'block'; return; }
   if (monto > disp) {
-    err.textContent = `No podés sacar más de lo que hay: llevás ${fmtPz(disp)}.`;
+    err.textContent = `No podés sacar más de lo que hay: llevás ${rsFmt(r.destinos[rsRetiroId], disp)}.`;
     err.style.display = 'block'; return;
   }
   const mid = rsNuevoId('m');
   r.movimientos[mid] = { id: mid, destinoId: rsRetiroId, mes: curKey(), tipo: 'retiro',
                          monto, nota: document.getElementById('rsRetNota').value.trim(),
                          ts: new Date().toISOString() };
+  if (rsEsUSD(r.destinos[rsRetiroId])) {
+    const tcV = numVal('rsRetTc');
+    if (tcV > 0) { r.movimientos[mid].tc = tcV; r.movimientos[mid].pesos = Math.round(monto * tcV); }
+  }
   saveReserva(r);
   rsCerrarRetiro();
   render();
@@ -21618,7 +21786,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.85.000';
+const APP_VERSION = 'v005.86.000';
 let novEntradas = [];
 
 function novLeida(e) {
