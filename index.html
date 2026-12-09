@@ -9402,6 +9402,16 @@ function rsCostoUSD(id, r) {
   });
   return { netos: Math.max(0, netos), promedio: usd > 0 ? pz / usd : 0 };
 }
+// Lo que se cargó con «Apartar este mes». Los pases entre destinos (al dejar
+// uno y pasar su plata a otro) también son aportes, pero no salieron del mes:
+// se marcan con origen 'pase' (los anteriores a v005.86.001 se reconocen por
+// la nota «vino de …») y el modal no los muestra ni los reescribe.
+function rsEsApartado(m) {
+  if (!m || m.tipo !== 'aporte') return false;
+  if (m.origen === 'pase') return false;
+  if (!m.origen && /^vino de /.test(String(m.nota || ''))) return false;
+  return true;
+}
 function rsTieneMovs(id, r) {
   return Object.values((r || getReserva()).movimientos).some(m => m && m.destinoId === id);
 }
@@ -10128,10 +10138,10 @@ function rsGuardarDejar() {
   if (hacia && r.destinos[hacia]) {
     const mes = curKey();
     const idR = rsNuevoId('m');
-    r.movimientos[idR] = { id: idR, destinoId: rsDejId, mes, tipo: 'retiro', monto: acum,
+    r.movimientos[idR] = { id: idR, destinoId: rsDejId, mes, tipo: 'retiro', monto: acum, origen: 'pase',
                            nota: `pasó a ${r.destinos[hacia].nombre}`, ts: ahora };
     const idA = rsNuevoId('m');
-    r.movimientos[idA] = { id: idA, destinoId: hacia, mes, tipo: 'aporte', monto: acum,
+    r.movimientos[idA] = { id: idA, destinoId: hacia, mes, tipo: 'aporte', monto: acum, origen: 'pase',
                            nota: `vino de ${d.nombre}`, ts: ahora };
   }
 
@@ -10179,8 +10189,11 @@ function rsAbrirApartar() {
     // abrir la misma pantalla, así que el campo arranca con lo que ya hay.
     const delMes = Object.values(r.movimientos)
       .filter(m => m && m.destinoId === d.id && m.mes === mes);
-    const yaEste = delMes
-      .reduce((s, m) => s + (m.tipo === 'retiro' ? -1 : 1) * (Number(m.monto) || 0), 0);
+    // Sólo lo apartado con este modal. Antes abría con el NETO del mes (aportes
+    // menos retiros) y al guardar ese neto reemplazaba al aporte, así que cada
+    // guardado volvía a descontar los retiros (v005.86.001, reportado por Andy).
+    const yaEste = delMes.filter(rsEsApartado)
+      .reduce((s, m) => s + (Number(m.monto) || 0), 0);
     // El ritmo se MUESTRA, no se completa. Ver el comentario del encabezado.
     const sug = (d.ritmo && d.ritmo.porMes > 0 && !yaEste)
       ? ` · <span class="ap-sug">sugerido ${rsFmt(d, d.ritmo.porMes)}</span>` : '';
@@ -10195,7 +10208,7 @@ function rsAbrirApartar() {
     // En dólares: cuántos compró y a cuánto. El tipo de cambio arranca con el
     // oficial del día que ya tiene Norte, para que la persona lo cambie por el
     // que pagó de verdad (MEP, banco, cripto…).
-    const ap = delMes.filter(m => m.tipo === 'aporte' && Number(m.tc) > 0)[0];
+    const ap = delMes.filter(m => rsEsApartado(m) && Number(m.tc) > 0)[0];
     const tc = ap ? Number(ap.tc) : (fxRate() || 0);
     return '<div class="ap-fila">' + izq
       + '<div><div class="ap-usd">'
@@ -10300,14 +10313,23 @@ function rsGuardarApartar() {
     const tc = tcInp ? numVal(tcInp) : 0;
     // Volver a apartar el mismo mes REEMPLAZA lo anterior, no lo suma: la
     // pantalla dice «llevás X» y si sumara, confirmar dos veces duplicaría en
-    // silencio lo que la persona creía estar corrigiendo.
-    Object.keys(r.movimientos).forEach(k => {
+    // silencio lo que la persona creía estar corrigiendo. Sólo se reemplaza lo
+    // apartado con este modal (nunca los retiros ni los pases), y si no cambió
+    // nada no se reescribe: guardar sin tocar tiene que dejar todo igual.
+    const previos = Object.keys(r.movimientos).filter(k => {
       const m = r.movimientos[k];
-      if (m && m.destinoId === id && m.mes === mes && m.tipo === 'aporte') delete r.movimientos[k];
+      return m && m.destinoId === id && m.mes === mes && rsEsApartado(m);
     });
+    const montoPrev = previos.reduce((s, k) => s + (Number(r.movimientos[k].monto) || 0), 0);
+    const tcPrev = previos.length ? (Number(r.movimientos[previos[0]].tc) || 0) : 0;
+    if (Math.abs(montoPrev - monto) < 0.005 && (!enUSD || !monto || Math.abs(tcPrev - tc) < 0.005)) {
+      if (monto > 0) hubo++;
+      return;
+    }
+    previos.forEach(k => { delete r.movimientos[k]; });
     if (monto > 0) {
       const mid = rsNuevoId('m');
-      r.movimientos[mid] = { id: mid, destinoId: id, mes, tipo: 'aporte', monto,
+      r.movimientos[mid] = { id: mid, destinoId: id, mes, tipo: 'aporte', monto, origen: 'apartar',
                              nota: '', ts: new Date().toISOString() };
       if (enUSD) { r.movimientos[mid].tc = tc; r.movimientos[mid].pesos = Math.round(monto * tc); }
       try { pnMarcarAutor('rsap:' + mid); } catch (e) {}
@@ -21786,7 +21808,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.86.000';
+const APP_VERSION = 'v005.86.001';
 let novEntradas = [];
 
 function novLeida(e) {
