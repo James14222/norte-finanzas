@@ -4805,25 +4805,26 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
     <div id="qpIaStatus" style="display:none;font-size:12px;color:#6b7f93;margin:-4px 0 6px;padding:6px 10px;border-radius:8px;background:rgba(255,138,92,0.08)"></div>
     <div class="qp-field ac-wrap">
       <div class="qp-label">Detalle</div>
-      <input class="qp-input" id="qpDetalle" type="text" placeholder="Ej: OSDE, Sueldo..." autocomplete="off"
-        oninput="updateAc(this.value)" onkeydown="handleAcKey(event)">
+      <input class="qp-input" id="qpDetalle" type="text" placeholder="Ej: Verdulería 8500" autocomplete="off"
+        oninput="updateAc(this.value);qpTextoLibre()" onkeydown="handleAcKey(event)">
+      <div id="qpTextoAviso" style="display:none;font-size:11.5px;color:var(--t-primary);font-weight:600;margin-top:5px"></div>
       <div class="ac-drop" id="acDrop"></div>
     </div>
     <div class="qp-row">
       <div class="qp-field">
         <div class="qp-label">Importe $</div>
-        <input class="qp-input money" id="qpPesos" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+        <input class="qp-input money" id="qpPesos" type="text" inputmode="decimal" autocomplete="off" placeholder="0" oninput="delete this.dataset.auto">
       </div>
       <div class="qp-field">
         <div class="qp-label">Importe USD</div>
-        <input class="qp-input money" id="qpUSD" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+        <input class="qp-input money" id="qpUSD" type="text" inputmode="decimal" autocomplete="off" placeholder="0" oninput="delete this.dataset.auto">
         <div class="usd-eq" id="qpUsdEq" style="display:none"></div>
       </div>
     </div>
     <div class="qp-row">
       <div class="qp-field">
         <div class="qp-label">Rubro</div>
-<select class="qp-input" id="qpRubro" onchange="handleQpRubroChange(this.value)"><option value="">Seleccionar rubro</option></select>
+<select class="qp-input" id="qpRubro" onchange="delete this.dataset.auto;handleQpRubroChange(this.value)"><option value="">Seleccionar rubro</option></select>
           <div class="custom-rubro-wrap" id="qpCustomRubroWrap"><input type="text" class="qp-input" id="qpRubroCustom" placeholder="Escribí el rubro..." style="margin-top:6px"></div>
       </div>
               <div class="qp-field" id="qpDuenoField" style="display:none">
@@ -21808,7 +21809,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.86.001';
+const APP_VERSION = 'v005.87.000';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -24222,7 +24223,8 @@ function resetQpForm() {
   qpTipoGasto = 'Variable';
   qpVia = '';
   setQpTipo('Gasto');
-  ['qpDetalle','qpPesos','qpUSD','qpRubro','qpRubroCustom','qpPagado','qpDueno'].forEach(id => document.getElementById(id).value = '');
+  ['qpDetalle','qpPesos','qpUSD','qpRubro','qpRubroCustom','qpPagado','qpDueno'].forEach(id => { const el = document.getElementById(id); el.value = ''; delete el.dataset.auto; });
+  try { document.getElementById('qpTextoAviso').style.display = 'none'; } catch (e) {}
   try { qpPintarUsd(); } catch (e) {}
   document.getElementById('qpDuenoField').style.display = 'none';
   document.getElementById('qpCustomRubroWrap').classList.remove('show');
@@ -24555,7 +24557,93 @@ async function qpProcesarIA(base64, mimeType) {
   }
 }
 
+// ── TEXTO LIBRE EN DETALLE (v005.87.000) ──────────────────────────────────
+// «Verdulería 8500», «8.500 verdulería», «Nafta 15k», «Netflix 9,99 usd»: el
+// importe se saca del texto y va a su campo, que la persona VE completarse
+// (no se guarda nada a escondidas). Solo actúa si el campo de importe está
+// vacío o lo había completado esto mismo; un importe escrito a mano manda.
+// Números chicos (menos de 10 pesos) no cuentan: «Cuota colegio 2» no es $2.
+function qpLeerTextoLibre(txt) {
+  const t = String(txt || '').trim();
+  if (!t) return null;
+  const NUM = '(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+  const MULT = '(k|mil|lucas?)?';
+  const MON = '(usd|u\\$s|us\\$|d[oó]lares?|dolar|\\$)?';
+  let m = t.match(new RegExp('^(.*?[a-záéíóúñü].*?)[\\s:,\\-]+' + MON + '\\s*' + NUM + '\\s*' + MULT + '\\s*' + MON + '\\s*$', 'i'));
+  let det, num, mult, mon;
+  if (m) { det = m[1]; mon = m[2] || m[5]; num = m[3]; mult = m[4]; }
+  else {
+    m = t.match(new RegExp('^' + MON + '\\s*' + NUM + '\\s*' + MULT + '\\s*' + MON + '[\\s:,\\-]+(.*[a-záéíóúñü].*)$', 'i'));
+    if (!m) return null;
+    mon = m[1] || m[4]; num = m[2]; mult = m[3]; det = m[5];
+  }
+  let n;
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(num)) n = parseFloat(num.replace(/\./g, '').replace(',', '.'));
+  else n = parseFloat(num.replace(',', '.'));
+  if (!(n > 0)) return null;
+  if (mult) n = n * 1000;
+  const usd = !!(mon && mon !== '$');
+  if (n < (usd ? 1 : 10)) return null;
+  det = String(det || '').replace(/[\s:,\-]+$/, '').trim();
+  if (!det) return null;
+  return { detalle: det, monto: Math.round(n * 100) / 100, usd: usd };
+}
+// El rubro: primero lo que este hogar ya usó para ese comercio (Norte
+// aprende), después las palabras clave de siempre.
+function qpAdivinarRubro(det) {
+  const norm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const d = norm(det);
+  if (!d) return '';
+  try {
+    const previo = [...getData()].reverse().find(t => t && t.rubro && t.tipo === qpTipo && norm(t.detalle) === d);
+    if (previo) return previo.rubro;
+  } catch (e) {}
+  if (qpTipo === 'Gasto' && /verduler|almacen|panader|carnicer|fiambrer|kiosco|polleria|dietetic/.test(d)) return 'Supermercado / Alimentación';
+  try { return tcGuessRubro(d, qpTipo) || ''; } catch (e) { return ''; }
+}
+function qpTextoLibre() {
+  const det = document.getElementById('qpDetalle');
+  const pz = document.getElementById('qpPesos'), us = document.getElementById('qpUSD');
+  const av = document.getElementById('qpTextoAviso');
+  const r = qpLeerTextoLibre(det.value);
+  const autoP = pz.dataset.auto === '1', autoU = us.dataset.auto === '1';
+  const libreP = autoP || !numVal(pz), libreU = autoU || !numVal(us);
+  if (!r) {
+    // Si el número se borró del texto, lo que había completado esto se borra también.
+    if (autoP) { pz.value = ''; delete pz.dataset.auto; }
+    if (autoU) { us.value = ''; delete us.dataset.auto; try { qpPintarUsd(); } catch (e) {} }
+    if (av) av.style.display = 'none';
+    return;
+  }
+  const campo = r.usd ? us : pz, otro = r.usd ? pz : us;
+  if (!(r.usd ? libreU : libreP)) { if (av) av.style.display = 'none'; return; }
+  numSet(campo, r.monto); campo.dataset.auto = '1';
+  if (otro.dataset.auto === '1') { otro.value = ''; delete otro.dataset.auto; }
+  try { qpPintarUsd(); } catch (e) {}
+  const sel = document.getElementById('qpRubro');
+  if (sel && (!sel.value || sel.dataset.auto === '1')) {
+    const rb = qpAdivinarRubro(r.detalle);
+    if (rb) { qpSetRubroDetectado(rb); sel.dataset.auto = '1'; }
+  }
+  if (av) {
+    av.textContent = '✓ Importe: ' + (r.usd ? fmtU(r.monto) : fmtPz(r.monto)) + (sel && sel.value && sel.dataset.auto === '1' ? ' · rubro: ' + sel.value : '');
+    av.style.display = '';
+  }
+}
+
 function saveQuickTx() {
+  // Texto libre: si el importe salió del Detalle, el número no queda en el nombre.
+  try {
+    const dEl = document.getElementById('qpDetalle');
+    const r = qpLeerTextoLibre(dEl.value);
+    if (r) {
+      const campo = document.getElementById(r.usd ? 'qpUSD' : 'qpPesos');
+      if (!numVal(campo)) { numSet(campo, r.monto); campo.dataset.auto = '1'; }
+      if (Math.abs(numVal(campo) - r.monto) < 0.005) dEl.value = r.detalle;
+      const sel = document.getElementById('qpRubro');
+      if (sel && !sel.value) { const rb = qpAdivinarRubro(r.detalle); if (rb) qpSetRubroDetectado(rb); }
+    }
+  } catch (e) {}
   const detalle = document.getElementById('qpDetalle').value.trim();
   const pesos   = numVal('qpPesos');
   const usd     = numVal('qpUSD');
@@ -24570,7 +24658,7 @@ function saveQuickTx() {
   // Alcanza con un importe: en pesos o en dólares. Los dólares se guardan tal
   // cual y los totales los convierten con la cotización del día; exigir pesos
   // obligaba a hacer la cuenta a mano (y si se cargaban los dos, se contaba doble).
-  if (!detalle || (!pesos && !usd)) { alert('Completá al menos Detalle y un importe (en pesos o en dólares).'); return; }
+  if (!detalle || (!pesos && !usd)) { alert('Escribí qué fue y cuánto, por ejemplo «Verdulería 8500».'); return; }
   const pagadoFinal = (qpPagTexto === '') ? pesos : numVal('qpPagado');
   const qpMes = document.getElementById('qpMes').value || curKey();
   const tipoGasto = qpTipoGasto || 'Variable';
