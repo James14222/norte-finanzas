@@ -21812,7 +21812,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.88.000';
+const APP_VERSION = 'v005.88.001';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -24268,13 +24268,17 @@ function updateAc(text) {
 function selectAc(i) {
   const t = acItems[i];
   if (!t) return;
+  // Primero el tipo: setQpTipo() rearma la lista de rubros y la deja vacía,
+  // así que el rubro va después (antes se perdía, v005.88.001).
+  setQpTipo(t.tipo || 'Gasto');
+  setQpTipoGasto(t.tipoGasto || 'Variable');
   document.getElementById('qpDetalle').value = t.detalle;
   numSet('qpPesos', t.impPesos);
   numSet('qpUSD', t.impUSD);
+  ['qpPesos', 'qpUSD'].forEach(function (id) { delete document.getElementById(id).dataset.auto; });
+  try { document.getElementById('qpTextoAviso').style.display = 'none'; } catch (e) {}
   qpSetRubroDetectado(t.rubro || '');
   numSet('qpPagado', t.impPesos);
-  setQpTipo(t.tipo || 'Gasto');
-  setQpTipoGasto(t.tipoGasto || 'Variable');
   closeAc();
   document.getElementById('qpPesos').focus();
 }
