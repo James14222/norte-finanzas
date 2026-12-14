@@ -1308,6 +1308,9 @@ tr:hover td { background: #fafbfc; }
 .confirm-title { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
 .confirm-msg { color: var(--muted); font-size: 13.5px; margin-bottom: 20px; }
 .confirm-actions { display: flex; gap: 10px; justify-content: center; }
+/* norteDialogo (v005.88.000): avisos y confirmaciones con la cara de Norte */
+#norteDlg .confirm-box { max-width: 400px; }
+#norteDlg .confirm-msg { white-space: pre-line; text-align: left; line-height: 1.55; color: var(--text); opacity: .85; }
 
 /* REPORTS */
 .reports-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -4285,7 +4288,7 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
             <div id="autorSummary" style="width:100%;font-size:12px;color:#6b7f93;margin-top:2px"></div>
           </div>
           <div class="tx-acciones">
-            <button class="btn btn-secondary" onclick="clonarMesAnterior()" data-nom="Clonar anterior" data-tip="Copia todos los movimientos del mes anterior a este, con sus importes.">📋<span>Clonar<span class="tx-l"> anterior</span></span></button>
+            <button class="btn btn-secondary" onclick="clonarMesAnterior()" data-nom="Clonar anterior" data-tip="Copia los movimientos del mes anterior a este, con sus importes y pendientes de pago. Los consumos de tarjeta no: llegan con el resumen.">📋<span>Clonar<span class="tx-l"> anterior</span></span></button>
             <button class="btn btn-secondary" id="trfBtn" style="display:none" onclick="trfAbrir()" data-nom="Transferir a otro hogar" data-tip="Pasá plata de este hogar a otro tuyo: sale como gasto acá y entra como ingreso allá, vinculados.">⇄<span>Transferir<span class="tx-l"> a otro hogar</span></span></button>
             <button class="btn btn-secondary" onclick="openMasivo()" data-nom="Carga masiva" data-tip="Cargá muchos movimientos de una vez desde un Excel.">📊 Carga masiva</button>
             <button class="btn btn-secondary" onclick="txPedirExportar()" data-nom="Exportar XLS" data-tip="Baja un Excel con lo que marcaste o, si no marcaste nada, con todo lo que ves.">📥 Exportar XLS</button>
@@ -5209,7 +5212,7 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
             <p>La barra de arriba de la tabla tiene todo lo que podés hacer en Transacciones. En la computadora, si pasás el mouse por un botón, te dice para qué sirve.</p>
             <div class="ayuda-ejemplo">
               <strong>+ Agregar</strong> — cargás un movimiento nuevo a mano: un gasto o un ingreso.<br>
-              <strong>📋 Clonar anterior</strong> — copia todos los movimientos del mes pasado a este, con sus importes.<br>
+              <strong>📋 Clonar anterior</strong> — copia los movimientos del mes pasado a este, con sus importes y pendientes de pago (menos los de tarjeta).<br>
               <strong>📊 Carga masiva</strong> — cargás muchos movimientos de una vez desde un Excel.<br>
               <strong>📥 Exportar XLS</strong> — baja un Excel con lo que marcaste o, si no marcaste nada, con todo lo que muestra la tabla.<br>
               <strong>⚙️ Columnas</strong> — elegís qué columnas ver y en qué orden. Podés sumar Fecha, Fijo/Variable, Tarjeta / Banco, Titular / Extensión y Cargado por. Queda guardado para vos en todos tus aparatos.<br>
@@ -5221,7 +5224,7 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
           <div class="ayuda-bloque">
             <h4>Atajos para no repetir trabajo</h4>
             <div class="ayuda-ejemplo">
-              <strong>📋 Clonar anterior</strong> — copia <em>todos</em> los movimientos del mes pasado a este mes, con sus importes. Sirve cuando tu mes se repite casi igual.<br>
+              <strong>📋 Clonar anterior</strong> — copia los movimientos del mes pasado a este mes, con sus importes, y los deja pendientes de pago. Sirve cuando tu mes se repite casi igual. No copia los consumos de tarjeta (llegan con el resumen) ni lo que ya cargaste este mes.<br>
               <strong>Replicar fijos → Gastos</strong> — trae sólo los gastos que marcaste como <em>Fijos</em> el mes pasado y los deja acá con importe $0, para completarlos cuando lleguen los vencimientos. A diferencia de Clonar, no trae los montos ni los movimientos variables.<br>
               <strong>Replicar fijos → Ingresos</strong> — lo mismo con los ingresos: el sueldo, un alquiler que cobrás, una cuota que te pagan. Marcalos con <em>Tipo de ingreso = Fijo</em> una vez y después los traés mes a mes de un toque.<br>
               <strong>Tarjetas → Cargar resumen</strong> — sube el resumen de tarjeta y carga todos los consumos de una (ver la sección Tarjetas).<br>
@@ -21809,7 +21812,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.87.000';
+const APP_VERSION = 'v005.88.000';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -24692,59 +24695,104 @@ document.addEventListener('click', e => {
 });
 
 // ── CLONAR MES ANTERIOR ──────────────────────────────────────
-function clonarMesAnterior() {
+// ── norteDialogo (v005.88.000) ───────────────────────────────────────────
+// Reemplaza alert/confirm del navegador, que aparecen como «app.norteapp.ar
+// dice…». Devuelve una promesa: true si toca el botón principal. Sin
+// `cancelar` es un aviso con un solo botón.
+function norteDialogo({ ico, titulo, texto, ok, cancelar }) {
+  return new Promise(function (resolver) {
+    let ov = document.getElementById('norteDlg');
+    if (!ov) {
+      ov = document.createElement('div'); ov.id = 'norteDlg'; ov.className = 'overlay';
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML = '<div class="confirm-box" role="dialog" aria-modal="true">'
+      + (ico ? '<div class="confirm-ico">' + ico + '</div>' : '')
+      + (titulo ? '<div class="confirm-title">' + esc(titulo) + '</div>' : '')
+      + '<div class="confirm-msg">' + esc(texto || '') + '</div>'
+      + '<div class="confirm-actions">'
+      +   (cancelar ? '<button class="btn btn-secondary" data-r="0">' + esc(cancelar) + '</button>' : '')
+      +   '<button class="btn btn-primary" data-r="1">' + esc(ok || 'Entendido') + '</button>'
+      + '</div></div>';
+    const cerrar = function (v) {
+      ov.classList.remove('show'); document.removeEventListener('keydown', tecla, true); resolver(v);
+    };
+    const tecla = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); cerrar(false); }
+      else if (e.key === 'Enter') { e.preventDefault(); cerrar(true); }
+    };
+    ov.querySelectorAll('button[data-r]').forEach(function (b) {
+      b.onclick = function () { cerrar(b.getAttribute('data-r') === '1'); };
+    });
+    ov.onclick = function (e) { if (e.target === ov) cerrar(false); };
+    document.addEventListener('keydown', tecla, true);
+    ov.classList.add('show');
+    setTimeout(function () { const b = ov.querySelector('button[data-r="1"]'); if (b) b.focus(); }, 30);
+  });
+}
+
+// Clonar anterior: copia los movimientos del mes pasado a este, con sus
+// importes y pendientes de pago. No copia los consumos de tarjeta (esos
+// llegan con el resumen y se duplicarían), ni las transferencias entre
+// hogares (la copia quedaría sin su otra mitad), ni lo que ya está cargado
+// este mes con el mismo detalle. Lo que trae SOLO los fijos en $0 es
+// «Replicar fijos».
+async function clonarMesAnterior() {
   const prevM = curMonth === 0 ? 11 : curMonth - 1;
   const prevY = curMonth === 0 ? curYear - 1 : curYear;
   const prevKey = monthKey(prevY, prevM);
   const allData = getData();
+  const delMes = allData.filter(t => t && t.mes === prevKey);
+  const deTarjeta = delMes.filter(t => isTCOrigen(t)).length;
+  const copiables = delMes.filter(t => !isTCOrigen(t) && !t.transf);
 
-  // Solo Fijos, excluyendo TC (que varían cada mes)
-  const prevFijos = allData.filter(t =>
-    t.mes === prevKey &&
-    t.tipoGasto === 'Fijo' &&
-    !isTCOrigen(t)
-  );
-
-  if (!prevFijos.length) {
-    alert(`No encontré registros Fijos (sin tarjeta) en ${MESES[prevM]} ${prevY} para clonar.\n\nAsegurate de marcar tus gastos/ingresos recurrentes como "Fijo" al cargarlos.`);
+  if (!copiables.length) {
+    await norteDialogo({ ico: '📋', titulo: 'No hay nada para clonar',
+      texto: `${MESES[prevM]} ${prevY} no tiene movimientos para copiar`
+        + (deTarjeta ? ` (los ${deTarjeta} de tarjeta no se copian: llegan con el resumen).` : '.') });
     return;
   }
 
-  // Evitar duplicar los que ya existen este mes (por detalle)
-  const currDetalles = new Set(allData.filter(t => t.mes === curKey()).map(t => t.detalle));
-  const aReplicar = prevFijos.filter(t => !currDetalles.has(t.detalle));
-  const omitidos = prevFijos.length - aReplicar.length;
-
-  if (!aReplicar.length) {
-    alert(`Los ${prevFijos.length} conceptos fijos de ${MESES[prevM]} ${prevY} ya están en ${MESES[curMonth]} ${curYear}. No hay nada nuevo para clonar.`);
+  // No repetir lo que ya está este mes (mismo detalle).
+  const yaEste = new Set(allData.filter(t => t && t.mes === curKey()).map(t => _normDet(t.detalle)));
+  const aCopiar = copiables.filter(t => !yaEste.has(_normDet(t.detalle)));
+  const omitidos = copiables.length - aCopiar.length;
+  if (!aCopiar.length) {
+    await norteDialogo({ ico: '📋', titulo: 'Ya está todo',
+      texto: `Los ${copiables.length} movimientos de ${MESES[prevM].toLowerCase()} ya están cargados en ${MESES[curMonth].toLowerCase()} ${curYear}. No hay nada nuevo para clonar.` });
     return;
   }
 
-  // Fecha de cierre = último día del mes destino
   const lastDay = lastDayOfMonth(curYear, curMonth);
   const vencMes = `${curYear}-${String(curMonth+1).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
+  const nombres = aCopiar.slice(0, 6).map(t => t.detalle || '(sin detalle)').join(', ')
+    + (aCopiar.length > 6 ? ` y ${aCopiar.length - 6} más` : '');
+  const n = aCopiar.length;
+  const mPrev = MESES[prevM].toLowerCase(), mCur = MESES[curMonth].toLowerCase();
+  const texto = `Copio ${n} movimiento${n === 1 ? '' : 's'} de ${mPrev} a ${mCur} ${curYear}, con sus importes: ${nombres}.`
+    + `\n\nQuedan pendientes de pago: marcalos cuando los pagues o cobres, y cambiá el importe si este mes es distinto.`
+    + (deTarjeta ? `\n\nLos ${deTarjeta} consumos de tarjeta no se copian: llegan con el resumen.` : '')
+    + (omitidos ? `\n\n${omitidos} ya ${omitidos === 1 ? 'estaba cargado' : 'estaban cargados'} en ${mCur} y no ${omitidos === 1 ? 'lo' : 'los'} repito.` : '');
+  const sigo = await norteDialogo({ ico: '📋', titulo: `Clonar ${MESES[prevM]}`, texto, ok: 'Clonar', cancelar: 'Cancelar' });
+  if (!sigo) return;
 
-  const msg = `Clonar ${aReplicar.length} concepto${aReplicar.length===1?'':'s'} fijo${aReplicar.length===1?'':'s'} de ${MESES[prevM]} a ${MESES[curMonth]} ${curYear}.\n\n⚠️ Se copian SIN importe (quedan en $0) y con fecha de cierre ${lastDay}/${curMonth+1}/${curYear}.\nCompletá los importes cuando te lleguen los vencimientos.`
-    + (omitidos ? `\n\n(${omitidos} ya estaban cargados este mes — se omiten)` : '')
-    + `\n\n¿Continuar?`;
-  if (!confirm(msg)) return;
-
-  const cloned = aReplicar.map(t => ({
-    ...t,
-    id:       uid(),
-    mes:      curKey(),
-    impPesos: 0,
-    impUSD:   0,
-    pagado:   0,
-    saldo:    0,
-    pagadoUSD: 0,
-    saldoUSD:  0,
-    transf:    undefined,   // la copia no queda vinculada a otro hogar
-    // El clon todavía no ocurrió: tiene vencimiento, no fecha.
-    fecha:    '',
-    venc:     vencMes,
-  }));
+  const k = curKey();
+  const cloned = aCopiar.map(t => {
+    const c = Object.assign({}, t);
+    delete c.fecha;      // la copia todavía no pasó: hereda el importe, no el día
+    delete c.partesDe;
+    delete c.transf;
+    c.id = uid();
+    c.mes = k;
+    c.venc = vencMes;
+    c.pagado = 0;
+    c.saldo = Number(t.impPesos) || 0;
+    c.pagadoUSD = 0;
+    c.saldoUSD = Number(t.impUSD) || 0;
+    return c;
+  });
   saveData([...allData, ...cloned]);
+  try { pushNow(); } catch (e) {}
   render();
 }
 
