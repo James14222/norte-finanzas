@@ -7237,6 +7237,31 @@ function checkVerifyEmailLink() {
   return true;
 }
 
+// Entrada directa desde la página de Pioneros (#ct=...).
+//
+// La sesión de Firebase es de cada dominio: la que se abre al anotarse en
+// norteapp.ar no existe en app.norteapp.ar. Por eso la gente llegaba a la
+// app y se encontraba con el login, sin recordar que había elegido una
+// contraseña hace un minuto. Ahora la función altaPionero devuelve un token
+// de un solo uso (vence en una hora) y la página de Pioneros lo pasa en el
+// fragmento de la URL —lo que va después de #, que el navegador nunca manda
+// al servidor—. Acá se usa para abrir la sesión y se borra de la URL antes
+// de cualquier otra cosa, para que no quede en el historial ni se comparta.
+//
+// Si el token falla o venció, no pasa nada: se ve el login de siempre.
+async function entrarConTokenDeAlta() {
+  const m = /(?:^#|&)ct=([^&]+)/.exec(location.hash || '');
+  if (!m) return;
+  history.replaceState({}, '', location.pathname + location.search); // limpiar la URL
+  const token = decodeURIComponent(m[1]);
+  try {
+    await firebase.auth().signInWithCustomToken(token);
+  } catch (err) {
+    console.warn('Entrada directa: el token no sirvió, sigue el login normal', err && err.code);
+    loginAviso('Tu cuenta ya está creada. Entrá con tu mail y la contraseña que elegiste.');
+  }
+}
+
 async function bootApp(firebaseUser) {
   // Si no hay usuario autenticado, mostrar login
   if (!firebaseUser) {
@@ -21812,7 +21837,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.88.001';
+const APP_VERSION = 'v005.88.002';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -26191,6 +26216,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAyuda()
   // Inicializar Firebase y esperar estado de autenticación
   if (typeof firebase !== 'undefined') {
     if (!firebase.apps?.length) firebase.initializeApp(firebaseConfig);
+    await entrarConTokenDeAlta(); // viene de la página de Pioneros: entra ya logueado
     checkVerifyEmailLink();
     checkPasswordResetLink();
     firebase.auth().onAuthStateChanged(user => bootApp(user));
