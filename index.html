@@ -7237,6 +7237,37 @@ function checkVerifyEmailLink() {
   return true;
 }
 
+// ── ENTRADA DIRECTA DESPUÉS DEL ALTA DE PIONEROS ─────────────
+// Quien se anota en norteapp.ar/pioneros abre su sesión en ESE dominio, y
+// Firebase guarda la sesión por dominio: al llegar acá caía en el login. Ahora
+// la landing manda un token de entrada en el fragmento (#ct=…) y con él se
+// entra sola. Tres resguardos, para que un link con un token ajeno no meta a
+// nadie en una cuenta que no es suya:
+//   1) sólo si se llega desde la landing (referrer de norteapp.ar);
+//   2) nunca cambia una sesión que ya estaba abierta en este navegador;
+//   3) sólo cuentas creadas hace menos de 15 minutos.
+// Si algo no cierra, se ve el login de siempre con un aviso amable.
+async function entrarConTokenDeAlta() {
+  const m = /(?:^#|&)ct=([^&]+)/.exec(location.hash || '');
+  if (!m) return;
+  history.replaceState({}, '', location.pathname + location.search); // limpiar la URL
+  const aviso = () => loginAviso('Tu cuenta ya está creada. Entrá con tu mail y la contraseña que elegiste.');
+  let deLanding = false;
+  try {
+    const h = new URL(document.referrer).hostname;
+    deLanding = /^(www\.)?norteapp\.ar$|^norte-finanzas\.(web\.app|firebaseapp\.com)$/.test(h);
+  } catch (e) {}
+  if (!deLanding) { aviso(); return; }
+  try {
+    const auth = firebase.auth();
+    const previo = await new Promise(ok => { const off = auth.onAuthStateChanged(u => { off(); ok(u); }); });
+    if (previo) return;
+    const cred = await auth.signInWithCustomToken(decodeURIComponent(m[1]));
+    const creada = Date.parse((cred && cred.user && cred.user.metadata && cred.user.metadata.creationTime) || '');
+    if (!(Date.now() - creada < 15 * 60 * 1000)) { await auth.signOut(); aviso(); }
+  } catch (err) { aviso(); }
+}
+
 async function bootApp(firebaseUser) {
   // Si no hay usuario autenticado, mostrar login
   if (!firebaseUser) {
@@ -21841,7 +21872,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.89.001';
+const APP_VERSION = 'v005.89.002';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -26220,6 +26251,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAyuda()
   // Inicializar Firebase y esperar estado de autenticación
   if (typeof firebase !== 'undefined') {
     if (!firebase.apps?.length) firebase.initializeApp(firebaseConfig);
+    await entrarConTokenDeAlta();
     checkVerifyEmailLink();
     checkPasswordResetLink();
     firebase.auth().onAuthStateChanged(user => bootApp(user));
