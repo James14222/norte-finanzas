@@ -2046,6 +2046,20 @@ html[data-tema="noche"] .qp-modo.qp-modo-texto { color:#8fb2ff; }
 }
 /* Elementos decorativos absolutamente posicionados */
 .lsc-cmp  {position:absolute;pointer-events:none;z-index:0;}
+/* Navidad (v005.89.004): adornos ENCIMA de las brújulas, quietos (no giran).
+   Sólo del 1/12 al 6/1 (clase .navidad en #loginScreen). De día bolitas; de
+   noche luces que titilan. */
+.lsc-nav{position:absolute;pointer-events:none;z-index:0;display:none}
+.lsc-nav svg{width:100%;height:100%;overflow:visible}
+#loginScreen.navidad .lsc-nav{display:block}
+.lsc-nav .nluces{display:none}
+html[data-tema="noche"] .lsc-nav .nluces{display:inline}
+html[data-tema="noche"] .lsc-nav .nbolas{display:none}
+.lsc-nav .nl{animation:navTitila 1.6s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes navTitila{0%,100%{opacity:1}50%{opacity:.25}}
+.lsc-nav .nest{transform-origin:250px -15px;animation:navEstrella 3s ease-in-out infinite}
+@keyframes navEstrella{0%,100%{opacity:1}50%{opacity:.75}}
+@media (prefers-reduced-motion: reduce){.lsc-nav .nl,.lsc-nav .nest{animation:none}}
 .lsc-chart{position:absolute;pointer-events:none;z-index:0;}
 /* Números flotantes */
 .lsc-float {
@@ -3784,7 +3798,8 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
   <div class="lsc-sep" aria-hidden="true"></div>
 
   <!-- ══════ BRÚJULA PRINCIPAL — izquierda, N visible arriba ══════ -->
-  <div class="lsc-cmp" aria-hidden="true" style="left:1%;top:7%;width:52%;aspect-ratio:1;overflow:visible">
+  <div class="lsc-nav" aria-hidden="true" style="left:1%;top:7%;width:58%;aspect-ratio:1"><svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" overflow="visible"><path d="M18.8,165.9 Q63.9,161.6 108.9,48.5 M108.9,48.5 Q179.5,80.6 250.0,4.0 M250.0,4.0 Q320.5,80.6 391.1,48.5 M391.1,48.5 Q436.1,161.6 481.2,165.9" fill="none" stroke="#1F6B47" stroke-width="10" stroke-linecap="round"/><path d="M18.8,165.9 Q63.9,161.6 108.9,48.5 M108.9,48.5 Q179.5,80.6 250.0,4.0 M250.0,4.0 Q320.5,80.6 391.1,48.5 M391.1,48.5 Q436.1,161.6 481.2,165.9" fill="none" stroke="#3FA36F" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 7"/><g class="nluces"><g class="nl" style="--d:0.00s"><circle cx="33.8" cy="165.4" r="9" fill="#FFD86B" opacity=".35"/><circle cx="33.8" cy="165.4" r="4.6" fill="#FFD86B"/></g><g class="nl" style="--d:0.37s"><circle cx="48.9" cy="154.9" r="9" fill="#FF5A4E" opacity=".35"/><circle cx="48.9" cy="154.9" r="4.6" fill="#FF5A4E"/></g><g class="nl" style="--d:0.74s"><circle cx="63.9" cy="138.4" r="9" fill="#6FE08C" opacity=".35"/><circle cx="63.9" cy="138.4" r="4.6" fill="#6FE08C"/></g><g class="nl" style="--d:1.11s"><circle cx="78.9" cy="115.8" r="9" fill="#6FB8FF" opacity=".35"/><circle cx="78.9" cy="115.8" r="4.6" fill="#6FB8FF"/></g><g class="nl" style="--d:1.48s"><circle cx="93.9" cy="87.2" r="9" fill="#FFD86B" opacity=".35"/><circle cx="93.9" cy="87.2" r="4.6" fill="#FFD86B"/></g><g class="nl" style="--d:0.25s"><circle cx="132.4" cy="60.2" r="9" fill="#FF5A4E" opacity=".35"/><circle cx="132.4" cy="60.2" r="4.6" fill="#FF5A4E"/></g><g class="nl" style="--d:0.62s"><circle cx="155.9" cy="61.8" r="9" fill="#6FE08C" opacity=".35"/><circle cx="155.9" cy="61.8" r="4.6" fill="#6FE08C"/></g><g class="nl" style="--d:0.99s"><circle cx="179.5" cy="57.4" r="9" fill="#6FB8FF" opacity=".35"/><circle cx="179.5" cy="57.4" r="4.6" fill="#6FB8FF"/></g><g class="nl" style="--d:1.36s"><circle cx="203.0" cy="47.0" r="9" fill="#FFD86B" opacity=".35"/><circle cx="203.0" cy="47.0" r="4.6" fill="#FFD86B"/></g><g class="nl" style="--d:0.13s"><circle cx="226.5" cy="30.5" r="9" fill="#FF5A4E" opacity=".35"/><circle cx="226.5" cy="30.5" r="4.6" fill="#FF5A4E"/></g><g class="nl" style="--d:0.50s"><circle cx="273.5" cy="30.5" r="9" fill="#6FE08C" opacity=".35"/><circle cx="273.5" cy="30.5" r="4.6" fill="#6FE08C"/></g><g class="nl" style="--d:0.87s"><circle cx="297.0" cy="47.0" r="9" fill="#6FB8FF" opacity=".35"/><circle cx="297.0" cy="47.0" r="4.6" fill="#6FB8FF"/></g><g class="nl" style="--d:1.24s"><circle cx="320.5" cy="57.4" r="9" fill="#FFD86B" opacity=".35"/><circle cx="320.5" cy="57.4" r="4.6" fill="#FFD86B"/></g><g class="nl" style="--d:0.01s"><circle cx="344.1" cy="61.8" r="9" fill="#FF5A4E" opacity=".35"/><circle cx="344.1" cy="61.8" r="4.6" fill="#FF5A4E"/></g><g class="nl" style="--d:0.38s"><circle cx="367.6" cy="60.2" r="9" fill="#6FE08C" opacity=".35"/><circle cx="367.6" cy="60.2" r="4.6" fill="#6FE08C"/></g><g class="nl" style="--d:0.75s"><circle cx="406.1" cy="87.2" r="9" fill="#6FB8FF" opacity=".35"/><circle cx="406.1" cy="87.2" r="4.6" fill="#6FB8FF"/></g><g class="nl" style="--d:1.12s"><circle cx="421.1" cy="115.8" r="9" fill="#FFD86B" opacity=".35"/><circle cx="421.1" cy="115.8" r="4.6" fill="#FFD86B"/></g><g class="nl" style="--d:1.49s"><circle cx="436.1" cy="138.4" r="9" fill="#FF5A4E" opacity=".35"/><circle cx="436.1" cy="138.4" r="4.6" fill="#FF5A4E"/></g><g class="nl" style="--d:0.26s"><circle cx="451.1" cy="154.9" r="9" fill="#6FE08C" opacity=".35"/><circle cx="451.1" cy="154.9" r="4.6" fill="#6FE08C"/></g><g class="nl" style="--d:0.63s"><circle cx="466.2" cy="165.4" r="9" fill="#6FB8FF" opacity=".35"/><circle cx="466.2" cy="165.4" r="4.6" fill="#6FB8FF"/></g></g><g class="nbolas"><line x1="63.9" y1="134.4" x2="63.9" y2="150.4" stroke="#C9B37A" stroke-width="1.6"/><rect x="59.9" y="147.4" width="8" height="5" rx="1" fill="#C9B37A"/><circle cx="63.9" cy="165.4" r="13" fill="#D93A3A"/><circle cx="59.3" cy="160.2" r="3.6" fill="#fff" opacity=".55"/><line x1="179.5" y1="53.4" x2="179.5" y2="69.4" stroke="#C9B37A" stroke-width="1.6"/><rect x="175.5" y="66.4" width="8" height="5" rx="1" fill="#C9B37A"/><circle cx="179.5" cy="84.4" r="13" fill="#E8C050"/><circle cx="174.9" cy="79.2" r="3.6" fill="#fff" opacity=".55"/><line x1="320.5" y1="53.4" x2="320.5" y2="69.4" stroke="#C9B37A" stroke-width="1.6"/><rect x="316.5" y="66.4" width="8" height="5" rx="1" fill="#C9B37A"/><circle cx="320.5" cy="84.4" r="13" fill="#2F8F5B"/><circle cx="316.0" cy="79.2" r="3.6" fill="#fff" opacity=".55"/><line x1="436.1" y1="134.4" x2="436.1" y2="150.4" stroke="#C9B37A" stroke-width="1.6"/><rect x="432.1" y="147.4" width="8" height="5" rx="1" fill="#C9B37A"/><circle cx="436.1" cy="165.4" r="13" fill="#D93A3A"/><circle cx="431.6" cy="160.2" r="3.6" fill="#fff" opacity=".55"/></g><g class="nest"><circle cx="250" cy="-14.5" r="39.0" fill="#E8C050" opacity=".18"/><polygon points="250.0,-40.5 256.9,-24.0 274.7,-22.5 261.1,-10.9 265.3,6.5 250.0,-2.8 234.7,6.5 238.9,-10.9 225.3,-22.5 243.1,-24.0" fill="#F3CF5E" stroke="#B8902E" stroke-width="2" stroke-linejoin="round"/></g></svg></div>
+  <div class="lsc-cmp" aria-hidden="true" style="left:1%;top:7%;width:58%;aspect-ratio:1;overflow:visible">
     <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" overflow="visible">
       <circle cx="250" cy="250" r="238" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
       <circle cx="250" cy="250" r="238" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="2.5"
@@ -3820,7 +3835,8 @@ body.tx-solo-pend .tx-pend-chip { display: inline-flex; align-items: center; gap
   </div>
 
   <!-- ══════ BRÚJULA SECUNDARIA — arriba derecha, levemente rotada ══════ -->
-  <div class="lsc-cmp" aria-hidden="true" style="right:-2%;top:5%;width:38%;aspect-ratio:1;opacity:0.82;overflow:visible">
+  <div class="lsc-nav" aria-hidden="true" style="right:-2%;top:5%;width:43%;aspect-ratio:1;opacity:0.9"><svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" overflow="visible"><path d="M37.0,127.0 Q101.4,127.3 165.9,18.8 M165.9,18.8 Q250.0,73.2 334.1,18.8 M334.1,18.8 Q398.6,127.3 463.0,127.0" fill="none" stroke="#1F6B47" stroke-width="10" stroke-linecap="round"/><path d="M37.0,127.0 Q101.4,127.3 165.9,18.8 M165.9,18.8 Q250.0,73.2 334.1,18.8 M334.1,18.8 Q398.6,127.3 463.0,127.0" fill="none" stroke="#3FA36F" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 7"/><g class="nluces"><g class="nl" style="--d:0.00s"><circle cx="62.7" cy="126.8" r="9" fill="#FFD86B" opacity=".35"/><circle cx="62.7" cy="126.8" r="4.6" fill="#FFD86B"/></g><g class="nl" style="--d:0.37s"><circle cx="88.5" cy="113.8" r="9" fill="#FF5A4E" opacity=".35"/><circle cx="88.5" cy="113.8" r="4.6" fill="#FF5A4E"/></g><g class="nl" style="--d:0.74s"><circle cx="114.3" cy="92.2" r="9" fill="#6FE08C" opacity=".35"/><circle cx="114.3" cy="92.2" r="4.6" fill="#6FE08C"/></g><g class="nl" style="--d:1.11s"><circle cx="140.1" cy="61.9" r="9" fill="#6FB8FF" opacity=".35"/><circle cx="140.1" cy="61.9" r="4.6" fill="#6FB8FF"/></g><g class="nl" style="--d:1.48s"><circle cx="199.5" cy="40.2" r="9" fill="#FFD86B" opacity=".35"/><circle cx="199.5" cy="40.2" r="4.6" fill="#FFD86B"/></g><g class="nl" style="--d:0.25s"><circle cx="233.2" cy="48.9" r="9" fill="#FF5A4E" opacity=".35"/><circle cx="233.2" cy="48.9" r="4.6" fill="#FF5A4E"/></g><g class="nl" style="--d:0.62s"><circle cx="266.8" cy="48.9" r="9" fill="#6FE08C" opacity=".35"/><circle cx="266.8" cy="48.9" r="4.6" fill="#6FE08C"/></g><g class="nl" style="--d:0.99s"><circle cx="300.5" cy="40.2" r="9" fill="#6FB8FF" opacity=".35"/><circle cx="300.5" cy="40.2" r="4.6" fill="#6FB8FF"/></g><g class="nl" style="--d:1.36s"><circle cx="359.9" cy="61.9" r="9" fill="#FFD86B" opacity=".35"/><circle cx="359.9" cy="61.9" r="4.6" fill="#FFD86B"/></g><g class="nl" style="--d:0.13s"><circle cx="385.7" cy="92.2" r="9" fill="#FF5A4E" opacity=".35"/><circle cx="385.7" cy="92.2" r="4.6" fill="#FF5A4E"/></g><g class="nl" style="--d:0.50s"><circle cx="411.5" cy="113.8" r="9" fill="#6FE08C" opacity=".35"/><circle cx="411.5" cy="113.8" r="4.6" fill="#6FE08C"/></g><g class="nl" style="--d:0.87s"><circle cx="437.3" cy="126.8" r="9" fill="#6FB8FF" opacity=".35"/><circle cx="437.3" cy="126.8" r="4.6" fill="#6FB8FF"/></g></g><g class="nbolas"><line x1="101.4" y1="100.1" x2="101.4" y2="116.1" stroke="#C9B37A" stroke-width="1.6"/><rect x="97.4" y="113.1" width="8" height="5" rx="1" fill="#C9B37A"/><circle cx="101.4" cy="130.1" r="12" fill="#D93A3A"/><circle cx="97.2" cy="125.3" r="3.4" fill="#fff" opacity=".55"/><line x1="250.0" y1="46.0" x2="250.0" y2="62.0" stroke="#C9B37A" stroke-width="1.6"/><rect x="246.0" y="59.0" width="8" height="5" rx="1" fill="#C9B37A"/><circle cx="250.0" cy="76.0" r="12" fill="#E8C050"/><circle cx="245.8" cy="71.2" r="3.4" fill="#fff" opacity=".55"/><line x1="398.6" y1="100.1" x2="398.6" y2="116.1" stroke="#C9B37A" stroke-width="1.6"/><rect x="394.6" y="113.1" width="8" height="5" rx="1" fill="#C9B37A"/><circle cx="398.6" cy="130.1" r="12" fill="#2F8F5B"/><circle cx="394.4" cy="125.3" r="3.4" fill="#fff" opacity=".55"/></g><g class="nest"><circle cx="250" cy="-13.2" r="31.5" fill="#E8C050" opacity=".18"/><polygon points="250.0,-34.2 255.6,-20.9 270.0,-19.7 259.0,-10.3 262.3,3.7 250.0,-3.8 237.7,3.7 241.0,-10.3 230.0,-19.7 244.4,-20.9" fill="#F3CF5E" stroke="#B8902E" stroke-width="2" stroke-linejoin="round"/></g></svg></div>
+  <div class="lsc-cmp" aria-hidden="true" style="right:-2%;top:5%;width:43%;aspect-ratio:1;opacity:0.82;overflow:visible">
     <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" overflow="visible">
       <g transform="rotate(7 250 250)">
         <circle cx="250" cy="250" r="238" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
@@ -21872,7 +21888,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.89.002';
+const APP_VERSION = 'v005.89.004';
 let novEntradas = [];
 
 function novLeida(e) {
@@ -31478,6 +31494,68 @@ if ('serviceWorker' in navigator) {
       tAviso = setTimeout(function () { a.classList.remove('ver'); setTimeout(function () { a.remove(); }, 300); }, 2600);
     } catch (e) {}
   };
+})();
+</script>
+<style>
+/* Ojito de la contraseña (v005.89.003) */
+.ojo-wrap{position:relative;display:block;width:100%}
+.ojo-wrap>input{padding-right:46px!important;width:100%;box-sizing:border-box}
+.ojo-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:transparent;
+  color:#64748B;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px;padding:0}
+.ojo-btn:hover{color:#334155}
+html[data-tema="noche"] .ojo-btn{color:#94A3B8}
+html[data-tema="noche"] .ojo-btn:hover{color:#E2E8F0}
+.ojo-btn:focus-visible{outline:2px solid #FF8A5C;outline-offset:1px}
+.ojo-btn svg{width:20px;height:20px}
+</style>
+<script>
+// ── OJITO PARA VER LA CONTRASEÑA ──────────────────────────────
+// En todos los campos de clave, también los que aparecen después (la ventana
+// de cambiar contraseña se arma con JS). Tocar el ojito muestra u oculta la
+// clave; no cambia nada más del formulario.
+(function () {
+  var OJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var OJO_NO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.3 9.3 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
+  function ponerOjo(inp) {
+    if (!inp || inp.dataset.ojo) return;
+    inp.dataset.ojo = '1';
+    var wrap = document.createElement('span');
+    wrap.className = 'ojo-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'ojo-btn'; b.tabIndex = 0;
+    b.setAttribute('aria-label', 'Mostrar contraseña'); b.innerHTML = OJO;
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); }); // no le saca el foco al campo
+    b.addEventListener('click', function () {
+      var ver = inp.type === 'password';
+      inp.type = ver ? 'text' : 'password';
+      b.innerHTML = ver ? OJO_NO : OJO;
+      b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    });
+    wrap.appendChild(b);
+  }
+  function revisar(raiz) {
+    (raiz || document).querySelectorAll('input[type="password"]:not([data-ojo])').forEach(ponerOjo);
+  }
+  revisar();
+  try {
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes.length) { revisar(); break; }
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+  window.norteOjoClave = revisar;
+})();
+</script>
+<script>
+// Navidad en el login: del 1 de diciembre al 6 de enero, solo.
+(function () {
+  try {
+    var d = new Date(), m = d.getMonth(), dia = d.getDate();
+    if ((m === 11) || (m === 0 && dia <= 6)) {
+      var ls = document.getElementById('loginScreen'); if (ls) ls.classList.add('navidad');
+    }
+  } catch (e) {}
 })();
 </script>
 </body>
