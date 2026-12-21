@@ -13819,6 +13819,7 @@ function drvAlSalir() {
 }
 function drvEncQuizas(ms, saliendo) {
   if (_drvEncSesion || drvEsSuper() || !_drvPiloto || !_drvEnc) return;
+  if (!encYaPuede()) return;                                   // no en los primeros ingresos
   if (_drvEnc.resp || (Number(_drvEnc.preguntas) || 0) >= 3) return;
   if (!saliendo && !_drvEnc.primeraVista) return;            // nunca entró: todavía no hay qué opinar
   if (Date.now() - (Number(_drvEnc.ultPregunta) || 0) < 20 * 3600000) return;
@@ -13948,23 +13949,53 @@ const ENCUESTAS = [{
 function encEsCelular() { try { return window.matchMedia('(max-width: 880px)').matches; } catch (e) { return false; } }
 let _encCfg = {}, _encYo = {}, _encSesion = false, _encResp = {}, _encAbierta = null, _encUid = '';
 function encEsSuper() { try { return curUserId() === DRV_SUPER; } catch (e) { return false; } }
+// ── Encuestas: no en los primeros ingresos (v005.89.005) ──
+// El que recién llega ya tiene la bienvenida, la guía y los tutoriales: una
+// encuesta encima es demasiado. Las encuestas (y la del piloto de Deriva)
+// aparecen recién desde el ingreso ENC_MIN_INGRESOS. Un ingreso es abrir Norte
+// después de 30 minutos sin usarlo: recargar la página no suma.
+const ENC_MIN_INGRESOS = 10;
+let _encIng = 0, _encIngListo = false;
+function encContarIngreso(uid) {
+  const ref = firebase.database().ref('norteSync/encuestas/_ingresos/' + uid);
+  return ref.once('value').then(function (sn) {
+    const v = (sn && sn.val()) || {};
+    const ahora = Date.now();
+    let n = Number(v.n) || 0;
+    if (!v.n) {
+      // Primera vez que se cuenta: quien ya usa Norte hace rato no arranca de cero.
+      let creada = 0;
+      try { creada = Date.parse(firebase.auth().currentUser.metadata.creationTime) || 0; } catch (e) {}
+      if (creada && ahora - creada > 14 * 86400000) n = ENC_MIN_INGRESOS;
+    }
+    if (ahora - (Number(v.ult) || 0) > 30 * 60000) n += 1;
+    _encIng = n; _encIngListo = true;
+    return ref.set({ n: n, ult: ahora }).catch(function () {});
+  }).catch(function () { _encIng = 0; _encIngListo = true; });
+}
+function encYaPuede() { return _encIngListo && _encIng >= ENC_MIN_INGRESOS; }
 function encIniciar() {
   const uid = curUserId();
   if (!uid || uid === 'desconocido' || uid === _encUid) return;
-  _encUid = uid; _encSesion = false; _encCfg = {}; _encYo = {};
+  _encUid = uid; _encSesion = false; _encCfg = {}; _encYo = {}; _encIng = 0; _encIngListo = false;
   if (encEsSuper() || typeof firebase === 'undefined' || !firebase.database) return;
   try {
-    firebase.database().ref('norteSync/encuestasConfig').once('value').then(function (sn) {
+    encContarIngreso(uid).then(function () {
+    if (!encYaPuede()) return;
+    try { drvEncQuizas(5000); } catch (e) {}
+    return firebase.database().ref('norteSync/encuestasConfig').once('value').then(function (sn) {
       _encCfg = (sn && sn.val()) || {};
       const activas = ENCUESTAS.filter(function (e) { return _encCfg[e.id] && _encCfg[e.id].activa; });
       if (!activas.length) return;
       return Promise.all(activas.map(function (e) {
         return firebase.database().ref('norteSync/encuestas/' + e.id + '/' + uid).once('value').then(function (s2) { _encYo[e.id] = (s2 && s2.val()) || {}; });
       })).then(function () { encQuizas(9000); });
+    });
     }).catch(function () {});
   } catch (e) {}
 }
 function encPendiente() {
+  if (!encYaPuede()) return null;
   for (const e of ENCUESTAS) {
     if (!_encCfg[e.id] || !_encCfg[e.id].activa) continue;
     if (e.soloCelular && !encEsCelular()) continue;
@@ -21888,7 +21919,7 @@ function iniciarLecturas() {
 // Las entradas viven en la base, no en este archivo: se publican y se corrigen
 // sin volver a subir la app. Acá sólo se leen — escribirlas pasa por una Cloud
 // Function que exige superadmin.
-const APP_VERSION = 'v005.89.004';
+const APP_VERSION = 'v005.89.005';
 let novEntradas = [];
 
 function novLeida(e) {
